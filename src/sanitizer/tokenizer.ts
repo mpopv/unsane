@@ -4,7 +4,6 @@ import {
   findCommentEnd,
   findSkippedContentEnd,
   findTagEnd,
-  shouldSkipElementContent,
   TAG_NAME_DELIMITER,
 } from "./rawText.js";
 
@@ -20,9 +19,16 @@ const enum ParserState {
 
 const HTML_SPACE = /[ \t\n\f\r]/;
 
-export type ParsedAttribute = [name: string, value: string, hasValue: boolean];
+export type ParsedAttribute = [
+  name: string,
+  value: string,
+  hasValue: boolean,
+  hadNull?: true,
+];
 
 export interface TokenHandler {
+  /** Discard an element with its content before allocating any attributes. */
+  skipElement?(name: string): boolean;
   text(value: string): void;
   startTag(
     name: string,
@@ -32,22 +38,22 @@ export interface TokenHandler {
   endTag(name: string): void;
 }
 
-export const VOID_ELEMENTS: ReadonlySet<string> = new Set(
-  "area base br col embed hr img input link meta param source track wbr".split(
-    " ",
-  ),
-);
+// HTML replaces NUL in tag names, attribute names and attribute values.
+// A data-state text token keeps the original character.
+function replaceNulls(value: string): string {
+  return value.replace(/\0/g, "\uFFFD");
+}
 
 function readTagName(html: string, position: number): string {
   let end = position + 1;
   while (end < html.length && !TAG_NAME_DELIMITER.test(html[end])) end++;
-  return asciiLowercase(html.slice(position, end));
+  return asciiLowercase(replaceNulls(html.slice(position, end)));
 }
 
 /**
  * Read one fragment from left to right. Pass each complete token to the
  * handler as soon as it is available. Text and values still contain their
- * original character references. Ignore comments and excluded content.
+ * original character references. The handler decides which elements to skip.
  */
 export function tokenize(html: string, handler: TokenHandler): void {
   let position = 0;
@@ -68,7 +74,13 @@ export function tokenize(html: string, handler: TokenHandler): void {
 
   function takeAttribute(value: string, hasValue: boolean): void {
     checkAttributeCount(currentAttrs.length + 1);
-    currentAttrs.push([asciiLowercase(attrNameBuffer), value, hasValue]);
+    const name = asciiLowercase(replaceNulls(attrNameBuffer));
+    // The policy must distinguish a source NUL from a literal U+FFFD.
+    currentAttrs.push(
+      value.includes("\0")
+        ? [name, replaceNulls(value), hasValue, true]
+        : [name, value, hasValue],
+    );
     attrNameBuffer = "";
   }
 
@@ -103,11 +115,7 @@ export function tokenize(html: string, handler: TokenHandler): void {
         const nameStart = isClosingTag ? position + 1 : position;
         if (/[a-zA-Z]/.test(html.charAt(nameStart))) {
           tagNameBuffer = readTagName(html, nameStart);
-          if (
-            !isClosingTag &&
-            shouldSkipElementContent(tagNameBuffer) &&
-            !VOID_ELEMENTS.has(tagNameBuffer)
-          ) {
+          if (!isClosingTag && handler.skipElement?.(tagNameBuffer)) {
             const openTagEnd = findTagEnd(html, nameStart);
             position = findSkippedContentEnd(
               html,

@@ -45,7 +45,7 @@ function actualTokens(input: string): Token[] {
       appendText(tokens, decode(raw.replace(/\r\n?/g, "\n")));
     },
     startTag(name, attributes, selfClosing) {
-      // The tokenizer passes raw values and repeated names to the policy.
+      // Attribute values still contain character references at this stage.
       // html5lib expects decoded values and the first occurrence of each name.
       const values: Record<string, string> = Object.create(null);
       for (const [key, raw] of attributes) {

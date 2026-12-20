@@ -72,15 +72,68 @@ describe("fragment tokenizer", () => {
     ]);
   });
 
-  it("omits comments, skipped content and incomplete tags", () => {
-    expect(
-      tokens("a<!--b--><style>c</style><img alt/><p >d<span title='"),
-    ).toEqual([
+  it("replaces NULs in names while keeping the source length", () => {
+    expect(tokens("<A\0B a\0=1 \0\0></A\0B>after")).toEqual([
+      [
+        "start",
+        "a�b",
+        [
+          ["a�", "1", true],
+          ["��", "", false],
+        ],
+        false,
+      ],
+      ["end", "a�b"],
+      ["text", "after"],
+    ]);
+    expect(sanitize("<d\0iv>one</d\0iv><p cl\0ass=x>two")).toBe(
+      "one<p>two</p>",
+    );
+  });
+
+  it.each(["", "'", '"'])(
+    "replaces NULs inside %j attribute values",
+    (quote) => {
+      expect(tokens(`<a a=${quote}a\0b\0${quote} b=� c=&#0;>`)).toEqual([
+        [
+          "start",
+          "a",
+          [
+            ["a", "a�b�", true, true],
+            ["b", "�", true],
+            ["c", "&#0;", true],
+          ],
+          false,
+        ],
+      ]);
+    },
+  );
+
+  it("leaves data-state NULs for the text policy", () => {
+    expect(tokens("a\0b")).toEqual([["text", "a\0b"]]);
+    expect(sanitize("<p>a\0b")).toBe("<p>ab</p>");
+  });
+
+  it("reads plaintext as a data-state start tag before the sanitizer discards it", () => {
+    expect(tokens("<PLAINTEXT>foobar")).toEqual([
+      ["start", "plaintext", [], false],
+      ["text", "foobar"],
+    ]);
+    expect(sanitize("one<PLAINTEXT>foobar</plaintext><b>tail")).toBe("one");
+  });
+
+  it("omits comments and incomplete tags, and leaves element removal to the handler", () => {
+    const input = "a<!--b--><style>c</style><img alt/><p >d<span title='";
+    expect(tokens(input)).toEqual([
       ["text", "a"],
+      ["start", "style", [], false],
+      ["text", "c"],
+      ["end", "style"],
       ["start", "img", [["alt", "", false]], true],
       ["start", "p", [], false],
       ["text", "d"],
     ]);
+    expect(sanitize(input)).toBe("a<img alt /><p>d</p>");
   });
 
   it("keeps a literal end tag opener at the end of the input", () => {

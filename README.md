@@ -160,12 +160,21 @@ input, Unsane removes them.
   `popovertarget`, `popovertargetaction`, `slot`, `srcdoc`, `srcset`, `style`,
   `tabindex`, and `xmlns`.
 
+A `<plaintext>` start tag makes the browser read all subsequent input as
+text. Unsane removes the tag and everything that follows it. A literal
+`</plaintext>` does not end this text.
+
 ### Attribute values
 
 Only the first occurrence of a repeated attribute counts. If Unsane rejects
 that occurrence, it also removes all later occurrences. HTML whitespace can
 occur on either side of `=`. Text attributes such as `alt` keep the Unicode
 joining characters used in emoji and Persian text.
+
+Unsane drops an attribute if its value contains a raw NUL (U+0000).
+The HTML parser replaces that character with U+FFFD and records its source
+for the sanitizer. A literal `�` and the reference `&#0;` both give U+FFFD
+without this restriction. For example, `<img alt="a&#0;b">` keeps `alt="a�b"`.
 
 Single-URL attributes, including legacy attributes such as `background`,
 `dynsrc`, and `lowsrc`, all use the fixed protocol validator. Browsing-context

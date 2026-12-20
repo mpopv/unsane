@@ -135,6 +135,18 @@ describe("htmlSanitizer malformed parser corpus", () => {
     expect(browserBody(input)).toBe('<a href="javascript:alert(1)">Link</a>');
   });
 
+  it("rejects raw NUL in the first attribute without rejecting U+FFFD", () => {
+    const input =
+      '<a href="/x\0y" href="/ok" class="\0" class="fine">a</a>' +
+      '<img alt="raw\0null" alt="later" src="/a\0b">' +
+      '<img alt="literal � and &#0;" src="/�">';
+    const output = sanitize(input);
+    expect(output).toBe(
+      '<a>a</a><img /><img alt="literal � and �" src="/�" />',
+    );
+    expect(sanitize(output)).toBe(output);
+  });
+
   it("drops plaintext and everything after it", () => {
     expect(sanitize("<p>a</p><plaintext><b>b</b></plaintext><p>c</p>")).toBe(
       "<p>a</p>",
