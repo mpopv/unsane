@@ -2,7 +2,116 @@
   "repository": "html5lib/html5lib-tests",
   "commit": "224991ec10db04f056a89eed8b0bd8695fd2950e",
   "suites": [
-    { "file": "contentModelFlags", "total": 14, "cases": [] },
+    {
+      "file": "contentModelFlags",
+      "total": 14,
+      "cases": [],
+      "contexts": [
+        [
+          1,
+          "<head>&body;",
+          [["Character", "<head>&body;"]],
+          ["PLAINTEXT state"],
+          "plaintext"
+        ],
+        [
+          2,
+          "</plaintext>&body;",
+          [["Character", "</plaintext>&body;"]],
+          ["PLAINTEXT state"],
+          "plaintext"
+        ],
+        [
+          3,
+          "foo</xmp>",
+          [
+            ["Character", "foo"],
+            ["EndTag", "xmp"]
+          ],
+          ["RCDATA state", "RAWTEXT state"],
+          "xmp"
+        ],
+        [
+          4,
+          "foo</xMp>",
+          [
+            ["Character", "foo"],
+            ["EndTag", "xmp"]
+          ],
+          ["RCDATA state", "RAWTEXT state"],
+          "xmp"
+        ],
+        [
+          5,
+          "foo</xmp ",
+          [["Character", "foo"]],
+          ["RCDATA state", "RAWTEXT state"],
+          "xmp"
+        ],
+        [
+          6,
+          "foo</xmp",
+          [["Character", "foo</xmp"]],
+          ["RCDATA state", "RAWTEXT state"],
+          "xmp"
+        ],
+        [
+          7,
+          "foo</xmp/",
+          [["Character", "foo"]],
+          ["RCDATA state", "RAWTEXT state"],
+          "xmp"
+        ],
+        [
+          8,
+          "foo</xmp<",
+          [["Character", "foo</xmp<"]],
+          ["RCDATA state", "RAWTEXT state"],
+          "xmp"
+        ],
+        [
+          9,
+          "</foo>bar</xmp>",
+          [
+            ["Character", "</foo>bar"],
+            ["EndTag", "xmp"]
+          ],
+          ["RCDATA state", "RAWTEXT state"],
+          "xmp"
+        ],
+        [
+          10,
+          "</xmp</xmp</xmp>",
+          [
+            ["Character", "</xmp</xmp"],
+            ["EndTag", "xmp"]
+          ],
+          ["RCDATA state", "RAWTEXT state"],
+          "xmp"
+        ],
+        [
+          11,
+          "</foo>bar</xmpaar>",
+          [["Character", "</foo>bar</xmpaar>"]],
+          ["RCDATA state", "RAWTEXT state"],
+          "xmp"
+        ],
+        [
+          12,
+          "foo</xmp></baz>",
+          [
+            ["Character", "foo"],
+            ["EndTag", "xmp"],
+            ["EndTag", "baz"]
+          ],
+          ["RCDATA state", "RAWTEXT state"],
+          "xmp"
+        ],
+        [13, "&foo;", [["Character", "&foo;"]], ["RAWTEXT state"], "xmp"],
+        [14, "&lt;", [["Character", "<"]], ["RCDATA state"], "textarea"]
+      ],
+      "xml": []
+    },
     {
       "file": "domjs",
       "total": 43,
@@ -15,7 +124,232 @@
         [34, "<!----!\u0000-->", [["Comment", "--!�"]]],
         [35, "<!DOCTYPE html ", [["DOCTYPE", "html", null, null, false]]],
         [36, "<![CDATA[foo]]>", [["Comment", "[CDATA[foo]]"]]]
-      ]
+      ],
+      "contexts": [
+        [
+          4,
+          "\u0000",
+          [["Character", "�"]],
+          [
+            "RCDATA state",
+            "RAWTEXT state",
+            "PLAINTEXT state",
+            "Script data state"
+          ]
+        ],
+        [5, "\u0000]]>", [["Character", "\u0000"]], ["CDATA section state"]],
+        [
+          6,
+          "<!--test\u0000--><!--test-\u0000--><!--test--\u0000-->",
+          [["Character", "<!--test�--><!--test-�--><!--test--�-->"]],
+          ["Script data state"]
+        ],
+        [
+          7,
+          "<!--<script>\u0000--><!--<script>-\u0000--><!--<script>--\u0000-->",
+          [
+            ["Character", "<!--<script>�--><!--<script>-�--><!--<script>--�-->"]
+          ],
+          ["Script data state"]
+        ],
+        [8, "<!--test", [["Character", "<!--test"]], ["Script data state"]],
+        [9, "<!--test-", [["Character", "<!--test-"]], ["Script data state"]],
+        [
+          10,
+          "<!--test--",
+          [["Character", "<!--test--"]],
+          ["Script data state"]
+        ],
+        [
+          11,
+          "<!--<script>-",
+          [["Character", "<!--<script>-"]],
+          ["Script data state"]
+        ],
+        [
+          12,
+          "<!--<script>--",
+          [["Character", "<!--<script>--"]],
+          ["Script data state"]
+        ],
+        [
+          13,
+          "<!--<script>",
+          [["Character", "<!--<script>"]],
+          ["Script data state"]
+        ],
+        [
+          14,
+          "<!-- - -->",
+          [["Character", "<!-- - -->"]],
+          ["Script data state"]
+        ],
+        [
+          15,
+          "<!-- -< -->",
+          [["Character", "<!-- -< -->"]],
+          ["Script data state"]
+        ],
+        [
+          16,
+          "<!--test--->",
+          [["Character", "<!--test--->"]],
+          ["Script data state"]
+        ],
+        [
+          17,
+          "<!-- </script> --></script>",
+          [
+            ["Character", "<!-- "],
+            ["EndTag", "script"],
+            ["Character", " -->"],
+            ["EndTag", "script"]
+          ],
+          ["Script data state"],
+          "script"
+        ],
+        [
+          18,
+          "<!-- <script></script> --></script>",
+          [
+            ["Character", "<!-- <script></script> -->"],
+            ["EndTag", "script"]
+          ],
+          ["Script data state"],
+          "script"
+        ],
+        [
+          19,
+          "<!-- <script><script></script></script> --></script>",
+          [
+            ["Character", "<!-- <script><script></script>"],
+            ["EndTag", "script"],
+            ["Character", " -->"],
+            ["EndTag", "script"]
+          ],
+          ["Script data state"],
+          "script"
+        ],
+        [
+          20,
+          "<!-- <script>--></script> --></script>",
+          [
+            ["Character", "<!-- <script>-->"],
+            ["EndTag", "script"],
+            ["Character", " -->"],
+            ["EndTag", "script"]
+          ],
+          ["Script data state"],
+          "script"
+        ],
+        [
+          21,
+          "<!--<scrip></script>-->",
+          [
+            ["Character", "<!--<scrip>"],
+            ["EndTag", "script"],
+            ["Character", "-->"]
+          ],
+          ["Script data state"],
+          "script"
+        ],
+        [
+          22,
+          "<!--<script</script>-->",
+          [
+            ["Character", "<!--<script"],
+            ["EndTag", "script"],
+            ["Character", "-->"]
+          ],
+          ["Script data state"],
+          "script"
+        ],
+        [
+          23,
+          "<!--<script></scrip>-->",
+          [["Character", "<!--<script></scrip>-->"]],
+          ["Script data state"],
+          "script"
+        ],
+        [
+          24,
+          "<!--<script></script-->",
+          [["Character", "<!--<script></script-->"]],
+          ["Script data state"],
+          "script"
+        ],
+        [
+          25,
+          "﻿foo﻿bar",
+          [["Character", "﻿foo﻿bar"]],
+          ["RCDATA state", "RAWTEXT state", "Script data state"]
+        ],
+        [26, "&NotEqualTilde;", [["Character", "≂̸"]], ["RCDATA state"]],
+        [
+          27,
+          "&NotEqualTild;",
+          [["Character", "&NotEqualTild;"]],
+          ["RCDATA state"]
+        ],
+        [
+          28,
+          "</XMP>",
+          [["EndTag", "xmp"]],
+          ["RCDATA state", "RAWTEXT state", "Script data state"],
+          "xmp"
+        ],
+        [
+          29,
+          "</ XMP>",
+          [["Character", "</ XMP>"]],
+          ["RCDATA state", "RAWTEXT state", "Script data state"],
+          "xmp"
+        ],
+        [
+          30,
+          "</xm>",
+          [["Character", "</xm>"]],
+          ["RCDATA state", "RAWTEXT state", "Script data state"],
+          "xmp"
+        ],
+        [
+          31,
+          "</xm ",
+          [["Character", "</xm "]],
+          ["RCDATA state", "RAWTEXT state", "Script data state"],
+          "xmp"
+        ],
+        [
+          32,
+          "</xm/",
+          [["Character", "</xm/"]],
+          ["RCDATA state", "RAWTEXT state", "Script data state"],
+          "xmp"
+        ],
+        [
+          37,
+          "foo&#32;]]>",
+          [["Character", "foo&#32;"]],
+          ["CDATA section state"]
+        ],
+        [
+          38,
+          "foo&#32;]]>&#32;",
+          [["Character", "foo&#32; "]],
+          ["CDATA section state"]
+        ],
+        [39, "foo]]]>", [["Character", "foo]"]], ["CDATA section state"]],
+        [40, "foo", [["Character", "foo"]], ["CDATA section state"]],
+        [41, "foo]", [["Character", "foo]"]], ["CDATA section state"]],
+        [42, "foo]]", [["Character", "foo]]"]], ["CDATA section state"]],
+        [
+          43,
+          "<b>hello world</b>",
+          [["Character", "<b>hello world</b>"]],
+          ["Script data state"]
+        ]
+      ],
+      "xml": []
     },
     {
       "file": "entities",
@@ -110,9 +444,73 @@
         [78, "&#97A", [["Character", "aA"]]],
         [79, "&#97f", [["Character", "af"]]],
         [80, "&#97F", [["Character", "aF"]]]
-      ]
+      ],
+      "contexts": [],
+      "xml": []
     },
-    { "file": "escapeFlag", "total": 5, "cases": [] },
+    {
+      "file": "escapeFlag",
+      "total": 5,
+      "cases": [],
+      "contexts": [
+        [
+          1,
+          "foo<!--</xmp>--></xmp>",
+          [
+            ["Character", "foo<!--"],
+            ["EndTag", "xmp"],
+            ["Character", "-->"],
+            ["EndTag", "xmp"]
+          ],
+          ["RCDATA state", "RAWTEXT state"],
+          "xmp"
+        ],
+        [
+          2,
+          "foo<!-->baz</xmp>",
+          [
+            ["Character", "foo<!-->baz"],
+            ["EndTag", "xmp"]
+          ],
+          ["RCDATA state", "RAWTEXT state"],
+          "xmp"
+        ],
+        [
+          3,
+          "foo<!--></xmp><!-->baz</xmp>",
+          [
+            ["Character", "foo<!-->"],
+            ["EndTag", "xmp"],
+            ["Comment", ""],
+            ["Character", "baz"],
+            ["EndTag", "xmp"]
+          ],
+          ["RCDATA state", "RAWTEXT state"],
+          "xmp"
+        ],
+        [
+          4,
+          " &amp; <!-- &amp; --> &amp; </xmp>",
+          [
+            ["Character", " & <!-- & --> & "],
+            ["EndTag", "xmp"]
+          ],
+          ["RCDATA state"],
+          "xmp"
+        ],
+        [
+          5,
+          "foo<!-- x --x>x-- >x--!>x--<></xmp>",
+          [
+            ["Character", "foo<!-- x --x>x-- >x--!>x--<>"],
+            ["EndTag", "xmp"]
+          ],
+          ["RCDATA state", "RAWTEXT state"],
+          "xmp"
+        ]
+      ],
+      "xml": []
+    },
     {
       "file": "namedEntities",
       "total": 4210,
@@ -4419,7 +4817,9 @@
         [4208, "&zwj;", [["Character", "‍"]]],
         [4209, "&zwnj", [["Character", "&zwnj"]]],
         [4210, "&zwnj;", [["Character", "‌"]]]
-      ]
+      ],
+      "contexts": [],
+      "xml": []
     },
     {
       "file": "numericEntities",
@@ -4761,12 +5161,16 @@
         [334, "&#xffffd;", [["Character", "󿿽"]]],
         [335, "&#x100000;", [["Character", "􀀀"]]],
         [336, "&#x10fffd;", [["Character", "􏿽"]]]
-      ]
+      ],
+      "contexts": [],
+      "xml": []
     },
     {
       "file": "pendingSpecChanges",
       "total": 1,
-      "cases": [[1, "<!---- >", [["Comment", "-- >"]]]]
+      "cases": [[1, "<!---- >", [["Comment", "-- >"]]]],
+      "contexts": [],
+      "xml": []
     },
     {
       "file": "test1",
@@ -4872,7 +5276,78 @@
           ]
         ],
         [69, "<a a=f<>", [["StartTag", "a", { "a": "f<" }]]]
-      ]
+      ],
+      "contexts": [
+        [34, "<test-->", [["Character", "<test-->"]], ["Script data state"]],
+        [35, "<!test-->", [["Character", "<!test-->"]], ["Script data state"]],
+        [
+          36,
+          "<!-test-->",
+          [["Character", "<!-test-->"]],
+          ["Script data state"]
+        ],
+        [
+          37,
+          "<!--test-->",
+          [["Character", "<!--test-->"]],
+          ["Script data state"]
+        ],
+        [
+          38,
+          "<!-- < test -->",
+          [["Character", "<!-- < test -->"]],
+          ["Script data state"]
+        ],
+        [
+          39,
+          "<!-- </ test -->",
+          [["Character", "<!-- </ test -->"]],
+          ["Script data state"]
+        ],
+        [
+          40,
+          "<!-- <test> -->",
+          [["Character", "<!-- <test> -->"]],
+          ["Script data state"]
+        ],
+        [
+          41,
+          "<!-- </test> -->",
+          [["Character", "<!-- </test> -->"]],
+          ["Script data state"]
+        ],
+        [
+          42,
+          "<!--<script>-</script>-->",
+          [["Character", "<!--<script>-</script>-->"]],
+          ["Script data state"]
+        ],
+        [
+          43,
+          "<!--<script>--</script>-->",
+          [["Character", "<!--<script>--</script>-->"]],
+          ["Script data state"]
+        ],
+        [
+          44,
+          "<!--<script>---</script>-->",
+          [["Character", "<!--<script>---</script>-->"]],
+          ["Script data state"]
+        ],
+        [
+          45,
+          "<!--<script> - </script>-->",
+          [["Character", "<!--<script> - </script>-->"]],
+          ["Script data state"]
+        ],
+        [
+          46,
+          "<!--<script> -- </script>-->",
+          [["Character", "<!--<script> -- </script>-->"]],
+          ["Script data state"]
+        ]
+      ],
+      "xml": []
     },
     {
       "file": "test2",
@@ -5027,7 +5502,9 @@
             ["Character", "c"]
           ]
         ]
-      ]
+      ],
+      "contexts": [],
+      "xml": []
     },
     {
       "file": "test3",
@@ -6710,7 +7187,598 @@
         [1585, "z", [["Character", "z"]]],
         [1587, "{", [["Character", "{"]]],
         [1589, "􀀀", [["Character", "􀀀"]]]
-      ]
+      ],
+      "contexts": [
+        [
+          1,
+          "",
+          [],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [2, "", [], ["CDATA section state"]],
+        [
+          3,
+          "\t",
+          [["Character", "\t"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [4, "\t", [["Character", "\t"]], ["CDATA section state"]],
+        [
+          5,
+          "\n",
+          [["Character", "\n"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [6, "\n", [["Character", "\n"]], ["CDATA section state"]],
+        [
+          7,
+          "\u000b",
+          [["Character", "\u000b"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [8, "\u000b", [["Character", "\u000b"]], ["CDATA section state"]],
+        [
+          9,
+          "\f",
+          [["Character", "\f"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [10, "\f", [["Character", "\f"]], ["CDATA section state"]],
+        [
+          11,
+          " ",
+          [["Character", " "]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [12, " ", [["Character", " "]], ["CDATA section state"]],
+        [
+          13,
+          "!",
+          [["Character", "!"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [14, "!", [["Character", "!"]], ["CDATA section state"]],
+        [
+          15,
+          "\"",
+          [["Character", "\""]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [16, "\"", [["Character", "\""]], ["CDATA section state"]],
+        [
+          17,
+          "%",
+          [["Character", "%"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [18, "%", [["Character", "%"]], ["CDATA section state"]],
+        [
+          19,
+          "&",
+          [["Character", "&"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [20, "&", [["Character", "&"]], ["CDATA section state"]],
+        [
+          21,
+          "'",
+          [["Character", "'"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [22, "'", [["Character", "'"]], ["CDATA section state"]],
+        [
+          23,
+          ",",
+          [["Character", ","]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [24, ",", [["Character", ","]], ["CDATA section state"]],
+        [
+          25,
+          "-",
+          [["Character", "-"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [26, "-", [["Character", "-"]], ["CDATA section state"]],
+        [
+          27,
+          ".",
+          [["Character", "."]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [28, ".", [["Character", "."]], ["CDATA section state"]],
+        [
+          29,
+          "/",
+          [["Character", "/"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [30, "/", [["Character", "/"]], ["CDATA section state"]],
+        [
+          31,
+          "0",
+          [["Character", "0"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [32, "0", [["Character", "0"]], ["CDATA section state"]],
+        [
+          33,
+          "1",
+          [["Character", "1"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [34, "1", [["Character", "1"]], ["CDATA section state"]],
+        [
+          35,
+          "9",
+          [["Character", "9"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [36, "9", [["Character", "9"]], ["CDATA section state"]],
+        [
+          37,
+          ";",
+          [["Character", ";"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [38, ";", [["Character", ";"]], ["CDATA section state"]],
+        [
+          39,
+          ";=",
+          [["Character", ";="]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [40, ";=", [["Character", ";="]], ["CDATA section state"]],
+        [
+          41,
+          ";>",
+          [["Character", ";>"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [42, ";>", [["Character", ";>"]], ["CDATA section state"]],
+        [
+          43,
+          ";?",
+          [["Character", ";?"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [44, ";?", [["Character", ";?"]], ["CDATA section state"]],
+        [
+          45,
+          ";@",
+          [["Character", ";@"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [46, ";@", [["Character", ";@"]], ["CDATA section state"]],
+        [
+          47,
+          ";A",
+          [["Character", ";A"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [48, ";A", [["Character", ";A"]], ["CDATA section state"]],
+        [
+          49,
+          ";B",
+          [["Character", ";B"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [50, ";B", [["Character", ";B"]], ["CDATA section state"]],
+        [
+          51,
+          ";Y",
+          [["Character", ";Y"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [52, ";Y", [["Character", ";Y"]], ["CDATA section state"]],
+        [
+          53,
+          ";Z",
+          [["Character", ";Z"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [54, ";Z", [["Character", ";Z"]], ["CDATA section state"]],
+        [
+          55,
+          ";`",
+          [["Character", ";`"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [56, ";`", [["Character", ";`"]], ["CDATA section state"]],
+        [
+          57,
+          ";a",
+          [["Character", ";a"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [58, ";a", [["Character", ";a"]], ["CDATA section state"]],
+        [
+          59,
+          ";b",
+          [["Character", ";b"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [60, ";b", [["Character", ";b"]], ["CDATA section state"]],
+        [
+          61,
+          ";y",
+          [["Character", ";y"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [62, ";y", [["Character", ";y"]], ["CDATA section state"]],
+        [
+          63,
+          ";z",
+          [["Character", ";z"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [64, ";z", [["Character", ";z"]], ["CDATA section state"]],
+        [
+          65,
+          ";{",
+          [["Character", ";{"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [66, ";{", [["Character", ";{"]], ["CDATA section state"]],
+        [
+          67,
+          ";􀀀",
+          [["Character", ";􀀀"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [68, ";􀀀", [["Character", ";􀀀"]], ["CDATA section state"]],
+        [
+          1561,
+          "=",
+          [["Character", "="]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [1562, "=", [["Character", "="]], ["CDATA section state"]],
+        [
+          1563,
+          ">",
+          [["Character", ">"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [1564, ">", [["Character", ">"]], ["CDATA section state"]],
+        [
+          1565,
+          "?",
+          [["Character", "?"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [1566, "?", [["Character", "?"]], ["CDATA section state"]],
+        [
+          1567,
+          "@",
+          [["Character", "@"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [1568, "@", [["Character", "@"]], ["CDATA section state"]],
+        [
+          1569,
+          "A",
+          [["Character", "A"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [1570, "A", [["Character", "A"]], ["CDATA section state"]],
+        [
+          1571,
+          "B",
+          [["Character", "B"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [1572, "B", [["Character", "B"]], ["CDATA section state"]],
+        [
+          1573,
+          "Y",
+          [["Character", "Y"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [1574, "Y", [["Character", "Y"]], ["CDATA section state"]],
+        [
+          1575,
+          "Z",
+          [["Character", "Z"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [1576, "Z", [["Character", "Z"]], ["CDATA section state"]],
+        [
+          1577,
+          "`",
+          [["Character", "`"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [1578, "`", [["Character", "`"]], ["CDATA section state"]],
+        [
+          1579,
+          "a",
+          [["Character", "a"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [1580, "a", [["Character", "a"]], ["CDATA section state"]],
+        [
+          1581,
+          "b",
+          [["Character", "b"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [1582, "b", [["Character", "b"]], ["CDATA section state"]],
+        [
+          1583,
+          "y",
+          [["Character", "y"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [1584, "y", [["Character", "y"]], ["CDATA section state"]],
+        [
+          1585,
+          "z",
+          [["Character", "z"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [1586, "z", [["Character", "z"]], ["CDATA section state"]],
+        [
+          1587,
+          "{",
+          [["Character", "{"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [1588, "{", [["Character", "{"]], ["CDATA section state"]],
+        [
+          1589,
+          "􀀀",
+          [["Character", "􀀀"]],
+          [
+            "PLAINTEXT state",
+            "RCDATA state",
+            "RAWTEXT state",
+            "Script data state"
+          ]
+        ],
+        [1590, "􀀀", [["Character", "􀀀"]], ["CDATA section state"]]
+      ],
+      "xml": []
     },
     {
       "file": "test4",
@@ -6871,7 +7939,9 @@
         [83, "<a a ='a", []],
         [84, "<a a =a", []],
         [85, "<a a ='a'", []]
-      ]
+      ],
+      "contexts": [],
+      "xml": []
     },
     {
       "file": "unicodeChars",
@@ -7200,7 +8270,9 @@
         [321, "󿿽", [["Character", "󿿽"]]],
         [322, "􀀀", [["Character", "􀀀"]]],
         [323, "􏿽", [["Character", "􏿽"]]]
-      ]
+      ],
+      "contexts": [],
+      "xml": []
     },
     {
       "file": "unicodeCharsProblematic",
@@ -7211,8 +8283,21 @@
         [3, "a\udfff", [["Character", "a\udfff"]]],
         [4, "\ud800a", [["Character", "\ud800a"]]],
         [5, "\r\u0000", [["Character", "\n\u0000"]]]
-      ]
+      ],
+      "contexts": [],
+      "xml": []
     },
-    { "file": "xmlViolation", "total": 4, "cases": [] }
+    {
+      "file": "xmlViolation",
+      "total": 4,
+      "cases": [],
+      "contexts": [],
+      "xml": [
+        [1, "a￿b", [["Character", "a�b"]]],
+        [2, "a\fb", [["Character", "a b"]]],
+        [3, "<!-- foo -- bar -->", [["Comment", " foo - - bar "]]],
+        [4, "<a b=''\fc=''>", [["StartTag", "a", { "b": "", "c": "" }]]]
+      ]
+    }
   ]
 }

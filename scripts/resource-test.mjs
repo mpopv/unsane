@@ -12,6 +12,8 @@ for (const [fragment, expected] of [
   ["<p>Hello</p>", "<p>Hello</p>"],
   ["<!--x-->", ""],
   ["<!--x--!>", ""],
+  ["<script><!--<script></script>hidden--></script>", ""],
+  ["<svg><![CDATA[</svg>hidden]]></svg>", ""],
   ["&", "&amp;"],
   ["<", "&lt;"],
   ["&lt;", "&lt;"],

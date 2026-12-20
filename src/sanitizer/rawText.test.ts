@@ -1,7 +1,8 @@
+import { sanitize } from "./htmlSanitizer.js";
 import { describe, expect, it } from "vitest";
 import {
   findCommentEnd,
-  findSkippedContentEnd,
+  findRawTextEnd,
   findTagEnd,
   shouldSkipElementContent,
 } from "./rawText.js";
@@ -53,45 +54,72 @@ describe("raw-text scanning", () => {
     "accepts a raw-text close followed by %j",
     (suffix) => {
       const html = `<script>hidden</ScRiPt${suffix}<p>safe</p>`;
-      const openTagEnd = html.indexOf(">");
-      const closeTagEnd = html.indexOf(">", openTagEnd + 1);
-
-      expect(findSkippedContentEnd(html, "script", openTagEnd, 1)).toBe(
-        closeTagEnd,
-      );
+      expect(sanitize(html)).toBe("<p>safe</p>");
     },
   );
 
   it("rejects close-tag prefixes and keeps scanning for the exact name", () => {
-    const html =
-      "<script>hidden</scriptx><p>still hidden</p></script><p>safe</p>";
-
-    expect(findSkippedContentEnd(html, "script", 7, 1)).toBe(
-      html.indexOf(">", html.indexOf("</script>")),
-    );
+    const html = "<style>hidden</stylex><p>still hidden</p></style><p>safe</p>";
+    expect(findRawTextEnd(html, 7, "style")).toBe(html.indexOf("</style>"));
+    expect(findRawTextEnd("</style>hidden", 1, "style")).toBe(14);
   });
 
   it.each(["\u00a0", "\v", "\u2003", ".", ":"])(
     "keeps %j inside the name of a closing tag",
     (character) => {
       const html = `<style>a</style${character}>b</StYlE>tail`;
-      expect(findSkippedContentEnd(html, "style", 6, 1)).toBe(
-        html.indexOf("tail") - 1,
-      );
+      expect(sanitize(html)).toBe("tail");
     },
   );
 
   it("never ends plaintext content, even at a matching end tag", () => {
-    const html = "<plaintext>a</plaintext><p>b</p>";
+    expect(sanitize("<plaintext>a</plaintext><p>b</p>")).toBe("");
+  });
 
-    expect(findSkippedContentEnd(html, "plaintext", 10, 1)).toBe(
-      html.length - 1,
+  it("honors self-closing syntax only in foreign content", () => {
+    expect(sanitize("<svg/>tail")).toBe("tail");
+    expect(sanitize("<math />tail")).toBe("tail");
+    expect(sanitize("<script/>tail")).toBe("");
+    expect(sanitize("<svg a=b/>hidden</svg>tail")).toBe("tail");
+  });
+
+  it.each(["svg", "math"])("skips CDATA inside %s", (name) => {
+    const end = `</${name}>`;
+    expect(sanitize(`<${name}><x></x><![CDATA[${end}hidden]]>${end}tail`)).toBe(
+      "tail",
     );
+    expect(sanitize(`<${name}><![CDATA[${end}hidden`)).toBe("");
   });
 
-  it("handles namespace self-closing syntax without treating HTML raw text as self-closing", () => {
-    expect(findSkippedContentEnd("<svg/>tail", "svg", 5, 1)).toBe(5);
-    expect(findSkippedContentEnd("<math />tail", "math", 7, 1)).toBe(7);
-    expect(findSkippedContentEnd("<script/>tail", "script", 8, 1)).toBe(12);
+  it.each(["svg", "math"])("recognizes CDATA only between %s tags", (name) => {
+    for (const inner of [
+      "<!-- <![CDATA[ -->",
+      `<!-- </${name}> -->`,
+      '<g data-id="<![CDATA["></g>',
+      `<g data-id="</${name}>"></g>`,
+      `<${name}><${name}/></${name}><text>label</text>`,
+      `<${name}>inner</${name}>hidden`,
+    ]) {
+      expect(sanitize(`<${name}>${inner}</${name}>tail`)).toBe("tail");
+    }
   });
+
+  it("ignores end tags inside double-escaped script data", () => {
+    expect(
+      sanitize("<script><!--<script></script><p>hidden</p>--></script>tail"),
+    ).toBe("tail");
+    expect(sanitize("<script><!--<script></script>hidden")).toBe("");
+  });
+
+  it.each(["script", "textarea", "style", "svg"])(
+    "reads quoted attributes on discarded %s tags",
+    (name) => {
+      const input = `<${name} a="> </${name}>" b = '>'>hidden</${name} c="> hidden">tail`;
+      expect(sanitize(input)).toBe("tail");
+      expect(sanitize(`<${name}${" a".repeat(300)}>hidden</${name}>tail`)).toBe(
+        "tail",
+      );
+      expect(sanitize(`<${name} a='>hidden</${name}>tail`)).toBe("");
+    },
+  );
 });

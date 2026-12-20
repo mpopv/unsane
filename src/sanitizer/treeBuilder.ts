@@ -1,4 +1,4 @@
-import { normalizeText } from "../utils/htmlEntities.js";
+import { serializeText } from "../utils/htmlEntities.js";
 import { checkElementDepth } from "./limits.js";
 import { serializeAttributes } from "./policy.js";
 import type { CompiledPolicy } from "./policy.js";
@@ -97,7 +97,7 @@ export function createTreeBuilder(policy: CompiledPolicy): TreeBuilder {
     },
 
     text(value) {
-      output.push(normalizeText(value));
+      output.push(serializeText(value));
     },
 
     startTag(tagName, attrs, selfClosing) {

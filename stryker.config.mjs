@@ -11,6 +11,7 @@ const config = {
     "src/sanitizer/treeBuilder.ts",
     "src/sanitizer/policy.ts",
     "src/sanitizer/rawText.ts",
+    "src/sanitizer/scriptData.ts",
     "src/utils/htmlEntities.ts",
     "src/utils/securityUtils.ts",
   ],

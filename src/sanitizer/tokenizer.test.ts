@@ -1,15 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { tokenize } from "./tokenizer.js";
+import { tokenize, type TextState } from "./tokenizer.js";
 import { sanitize } from "./htmlSanitizer.js";
 
-function tokens(html: string) {
+function tokens(html: string, state?: TextState, name?: string) {
   const result: unknown[] = [];
-  tokenize(html, {
-    text: (text) => result.push(["text", text]),
-    startTag: (name, attrs, selfClosing) =>
-      result.push(["start", name, attrs, selfClosing]),
-    endTag: (name) => result.push(["end", name]),
-  });
+  tokenize(
+    html,
+    {
+      text: (text) => result.push(["text", text]),
+      startTag: (name, attrs, selfClosing) =>
+        result.push(["start", name, attrs, selfClosing]),
+      endTag: (name) => result.push(["end", name]),
+    },
+    state,
+    name,
+  );
   return result;
 }
 
@@ -37,7 +42,7 @@ describe("fragment tokenizer", () => {
     ).toBe("one<mark>two</mark>");
   });
 
-  it("emits complete tokens before it applies a policy or decodes values", () => {
+  it("decodes text and leaves attribute references for the policy", () => {
     expect(
       tokens(
         'hi<SECTION  OnClick="x" a b = "&amp;" B=c d=><b/>x&amp;y</SECTION>',
@@ -57,8 +62,38 @@ describe("fragment tokenizer", () => {
         false,
       ],
       ["start", "b", [], true],
-      ["text", "x&amp;y"],
+      ["text", "x&y"],
       ["end", "section"],
+    ]);
+  });
+
+  it("decodes only RCDATA and data, then resumes parsing tags", () => {
+    const input = "a\r\n&amp;\0</XmP x='>'>&lt;<b>";
+    for (const state of [
+      "RCDATA state",
+      "RAWTEXT state",
+      "Script data state",
+    ] as const) {
+      expect(tokens(input, state, "xmp")).toEqual([
+        ["text", state === "RCDATA state" ? "a\n&�" : "a\n&amp;�"],
+        ["end", "xmp"],
+        ["text", "<"],
+        ["start", "b", [], false],
+      ]);
+      expect(tokens("</xmp>", state)).toEqual([["text", "</xmp>"]]);
+    }
+  });
+
+  it("keeps literal content in PLAINTEXT and CDATA", () => {
+    expect(
+      tokens("&lt;\0</plaintext>", "PLAINTEXT state", "plaintext"),
+    ).toEqual([["text", "&lt;�</plaintext>"]]);
+    expect(tokens("&lt;\0]]>&lt;", "CDATA section state")).toEqual([
+      ["text", "&lt;\0"],
+      ["text", "<"],
+    ]);
+    expect(tokens("]]><a>", "CDATA section state")).toEqual([
+      ["start", "a", [], false],
     ]);
   });
 

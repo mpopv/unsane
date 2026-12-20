@@ -4,8 +4,7 @@ import { format } from "prettier";
 const repository = "html5lib/html5lib-tests";
 const commit = "224991ec10db04f056a89eed8b0bd8695fd2950e";
 const destination = new URL("../test/corpus/", import.meta.url);
-// All .test files in tokenizer/ at the pinned revision. Account for each record
-// once, even when upstream also runs it in several non-default start states.
+// All .test files in tokenizer/ at the pinned revision.
 const files = [
   "contentModelFlags",
   "domjs",
@@ -38,27 +37,35 @@ function unescapeUnicode(value) {
   );
 }
 
+function makeRow(test, index) {
+  // Retain the original one-based record number for diagnostics.
+  const row = [index + 1, test.input, test.output];
+  if (!test.doubleEscaped) return row;
+  return JSON.parse(JSON.stringify(row), (_, value) =>
+    typeof value === "string" ? unescapeUnicode(value) : value,
+  );
+}
+
 async function readFileCases(file) {
   const source = await download(`tokenizer/${file}.test`);
-  const { tests, xmlViolationTests } = JSON.parse(source);
-  if (file === "xmlViolation") {
-    return { file, total: xmlViolationTests.length, cases: [] };
-  }
+  const { tests = [], xmlViolationTests = [] } = JSON.parse(source);
   const cases = [];
+  const contexts = [];
   for (const [index, test] of tests.entries()) {
-    if (test.initialStates && !test.initialStates.includes("Data state"))
-      continue;
-    // Retain the original one-based record number for diagnostics.
-    const row = [index + 1, test.input, test.output];
-    cases.push(
-      test.doubleEscaped
-        ? JSON.parse(JSON.stringify(row), (_, value) =>
-            typeof value === "string" ? unescapeUnicode(value) : value,
-          )
-        : row,
-    );
+    const row = makeRow(test, index);
+    const states = test.initialStates ?? ["Data state"];
+    if (states.includes("Data state")) cases.push(row);
+
+    // One record can apply to the data state and several other states.
+    const otherStates = states.filter((state) => state !== "Data state");
+    if (otherStates.length) {
+      const context = [...row, otherStates];
+      if (test.lastStartTag !== undefined) context.push(test.lastStartTag);
+      contexts.push(context);
+    }
   }
-  return { file, total: tests.length, cases };
+  const xml = xmlViolationTests.map(makeRow);
+  return { file, total: tests.length + xml.length, cases, contexts, xml };
 }
 
 const [license, suites] = await Promise.all([
@@ -69,7 +76,12 @@ const corpus = { repository, commit, suites };
 const json = await format(JSON.stringify(corpus), { parser: "json" });
 await writeFile(new URL("html5lib-LICENSE.txt", destination), license);
 await writeFile(new URL("html5lib-applicable.json", destination), json);
-const count = suites.reduce((total, suite) => total + suite.cases.length, 0);
+const records = suites.reduce((sum, suite) => sum + suite.total, 0);
+const data = suites.reduce((sum, suite) => sum + suite.cases.length, 0);
+const contexts = suites.flatMap((suite) => suite.contexts);
+const runs = contexts.reduce((sum, row) => sum + row[3].length, 0);
+const xml = suites.reduce((sum, suite) => sum + suite.xml.length, 0);
 console.log(
-  `Wrote ${count} html5lib data-state cases from ${suites.length} files.`,
+  `Wrote ${records} html5lib records from ${suites.length} files. ` +
+    `${data} data-state cases, ${contexts.length} context records (${runs} runs), ${xml} XML cases.`,
 );

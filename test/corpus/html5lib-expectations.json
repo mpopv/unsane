@@ -4,10 +4,18 @@
       "file": "contentModelFlags",
       "total": 14,
       "data": 0,
+      "contexts": 24,
+      "xml": 0,
       "omitted": 0,
-      "tokenDifferences": 0,
-      "excluded": 0,
       "domDifferences": 0
+    },
+    "policy": {
+      "tag": 0,
+      "attribute": 0,
+      "plaintext": 0,
+      "text": 0,
+      "nul": 0,
+      "other": 0
     },
     "differences": {}
   },
@@ -16,10 +24,18 @@
       "file": "domjs",
       "total": 43,
       "data": 8,
+      "contexts": 51,
+      "xml": 0,
       "omitted": 6,
-      "tokenDifferences": 0,
-      "excluded": 0,
       "domDifferences": 0
+    },
+    "policy": {
+      "tag": 0,
+      "attribute": 0,
+      "plaintext": 0,
+      "text": 0,
+      "nul": 0,
+      "other": 0
     },
     "differences": {}
   },
@@ -28,10 +44,18 @@
       "file": "entities",
       "total": 80,
       "data": 80,
+      "contexts": 0,
+      "xml": 0,
       "omitted": 0,
-      "tokenDifferences": 0,
-      "excluded": 0,
       "domDifferences": 10
+    },
+    "policy": {
+      "tag": 0,
+      "attribute": 0,
+      "plaintext": 0,
+      "text": 10,
+      "nul": 0,
+      "other": 0
     },
     "differences": {
       "dom-16": "",
@@ -51,10 +75,18 @@
       "file": "escapeFlag",
       "total": 5,
       "data": 0,
+      "contexts": 9,
+      "xml": 0,
       "omitted": 0,
-      "tokenDifferences": 0,
-      "excluded": 0,
       "domDifferences": 0
+    },
+    "policy": {
+      "tag": 0,
+      "attribute": 0,
+      "plaintext": 0,
+      "text": 0,
+      "nul": 0,
+      "other": 0
     },
     "differences": {}
   },
@@ -63,10 +95,18 @@
       "file": "namedEntities",
       "total": 4210,
       "data": 4210,
+      "contexts": 0,
+      "xml": 0,
       "omitted": 0,
-      "tokenDifferences": 0,
-      "excluded": 0,
       "domDifferences": 0
+    },
+    "policy": {
+      "tag": 0,
+      "attribute": 0,
+      "plaintext": 0,
+      "text": 0,
+      "nul": 0,
+      "other": 0
     },
     "differences": {}
   },
@@ -75,10 +115,18 @@
       "file": "numericEntities",
       "total": 336,
       "data": 336,
+      "contexts": 0,
+      "xml": 0,
       "omitted": 0,
-      "tokenDifferences": 0,
-      "excluded": 0,
       "domDifferences": 28
+    },
+    "policy": {
+      "tag": 0,
+      "attribute": 0,
+      "plaintext": 0,
+      "text": 28,
+      "nul": 0,
+      "other": 0
     },
     "differences": {
       "dom-11": "",
@@ -116,10 +164,18 @@
       "file": "pendingSpecChanges",
       "total": 1,
       "data": 1,
+      "contexts": 0,
+      "xml": 0,
       "omitted": 1,
-      "tokenDifferences": 0,
-      "excluded": 0,
       "domDifferences": 0
+    },
+    "policy": {
+      "tag": 0,
+      "attribute": 0,
+      "plaintext": 0,
+      "text": 0,
+      "nul": 0,
+      "other": 0
     },
     "differences": {}
   },
@@ -128,38 +184,117 @@
       "file": "test1",
       "total": 69,
       "data": 56,
+      "contexts": 13,
+      "xml": 0,
       "omitted": 22,
-      "tokenDifferences": 0,
-      "excluded": 1,
-      "domDifferences": 0
+      "domDifferences": 1
     },
-    "differences": {}
+    "policy": {
+      "tag": 0,
+      "attribute": 0,
+      "plaintext": 1,
+      "text": 0,
+      "nul": 0,
+      "other": 0
+    },
+    "differences": { "dom-68": "" }
   },
   "test2": {
     "counts": {
       "file": "test2",
       "total": 45,
       "data": 45,
+      "contexts": 0,
+      "xml": 0,
       "omitted": 15,
-      "tokenDifferences": 0,
-      "excluded": 3,
-      "domDifferences": 0
+      "domDifferences": 3
     },
-    "differences": {}
+    "policy": {
+      "tag": 1,
+      "attribute": 2,
+      "plaintext": 0,
+      "text": 0,
+      "nul": 0,
+      "other": 0
+    },
+    "differences": {
+      "dom-24": "",
+      "dom-40": "<h a=\"\"></h>",
+      "dom-41": "<h a=\"\"></h>"
+    }
   },
   "test3": {
     "counts": {
       "file": "test3",
       "total": 1590,
       "data": 1541,
+      "contexts": 245,
+      "xml": 0,
       "omitted": 1095,
-      "tokenDifferences": 0,
-      "excluded": 102,
-      "domDifferences": 14
+      "domDifferences": 116
+    },
+    "policy": {
+      "tag": 18,
+      "attribute": 84,
+      "plaintext": 0,
+      "text": 2,
+      "nul": 4,
+      "other": 8
     },
     "differences": {
       "dom-7": "",
       "dom-73": "&lt;",
+      "dom-1200": "",
+      "dom-1201": "",
+      "dom-1204": "",
+      "dom-1207": "",
+      "dom-1209": "<a></a>",
+      "dom-1210": "<a></a>",
+      "dom-1213": "<a></a>",
+      "dom-1216": "<a></a>",
+      "dom-1218": "<a></a>",
+      "dom-1219": "<a></a>",
+      "dom-1220": "<a></a>",
+      "dom-1221": "<a></a>",
+      "dom-1222": "<a></a>",
+      "dom-1223": "<a></a>",
+      "dom-1225": "<a></a>",
+      "dom-1230": "<a></a>",
+      "dom-1231": "<a></a>",
+      "dom-1233": "<a></a>",
+      "dom-1234": "<a></a>",
+      "dom-1239": "<a></a>",
+      "dom-1240": "<a></a>",
+      "dom-1242": "<a></a>",
+      "dom-1243": "<a></a>",
+      "dom-1246": "<a></a>",
+      "dom-1249": "<a></a>",
+      "dom-1251": "<a a=\"\"></a>",
+      "dom-1252": "<a a=\"\"></a>",
+      "dom-1255": "<a a=\"\"></a>",
+      "dom-1258": "<a a=\"\"></a>",
+      "dom-1260": "<a a=\"\"></a>",
+      "dom-1261": "<a a=\"\"></a>",
+      "dom-1262": "<a a=\"\"></a>",
+      "dom-1263": "<a a=\"\"></a>",
+      "dom-1264": "<a a=\"\"></a>",
+      "dom-1265": "<a a=\"\"></a>",
+      "dom-1267": "<a a=\"\"></a>",
+      "dom-1272": "<a a=\"\"></a>",
+      "dom-1275": "<a a=\"\"></a>",
+      "dom-1276": "<a a=\"\"></a>",
+      "dom-1281": "<a a=\"\"></a>",
+      "dom-1282": "<a a=\"\"></a>",
+      "dom-1287": "<a a=\"\"></a>",
+      "dom-1288": "<a a=\"\"></a>",
+      "dom-1289": "<a></a>",
+      "dom-1290": "<a></a>",
+      "dom-1291": "<a></a>",
+      "dom-1292": "<a></a>",
+      "dom-1293": "<a></a>",
+      "dom-1294": "<a></a>",
+      "dom-1296": "<a></a>",
+      "dom-1301": "<a></a>",
       "dom-1303": "<a></a>",
       "dom-1304": "<a></a>",
       "dom-1307": "<a></a>",
@@ -168,10 +303,61 @@
       "dom-1317": "<a></a>",
       "dom-1351": "<a></a>",
       "dom-1354": "<a></a>",
+      "dom-1362": "<a a=\"\"></a>",
+      "dom-1363": "<a a=\"\"></a>",
+      "dom-1366": "<a a=\"\"></a>",
+      "dom-1369": "<a a=\"\"></a>",
+      "dom-1371": "<a a=\"\"></a>",
+      "dom-1372": "<a a=\"\"></a>",
+      "dom-1373": "<a a=\"\"></a>",
+      "dom-1374": "<a a=\"\"></a>",
+      "dom-1376": "<a a=\"\"></a>",
+      "dom-1381": "<a a=\"\"></a>",
+      "dom-1382": "<a a=\"\"></a>",
+      "dom-1384": "<a a=\"\"></a>",
+      "dom-1385": "<a a=\"\"></a>",
+      "dom-1390": "<a a=\"\"></a>",
+      "dom-1395": "<a a=\"\"></a>",
+      "dom-1396": "<a a=\"\"></a>",
       "dom-1436": "<a></a>",
       "dom-1437": "<a></a>",
       "dom-1440": "<a></a>",
-      "dom-1443": "<a></a>"
+      "dom-1443": "<a></a>",
+      "dom-1479": "<a></a>",
+      "dom-1480": "<a></a>",
+      "dom-1485": "<a></a>",
+      "dom-1486": "<a></a>",
+      "dom-1491": "<a></a>",
+      "dom-1492": "<a></a>",
+      "dom-1496": "<a></a>",
+      "dom-1497": "<a></a>",
+      "dom-1498": "",
+      "dom-1499": "",
+      "dom-1500": "",
+      "dom-1501": "",
+      "dom-1502": "",
+      "dom-1503": "",
+      "dom-1505": "<a></a>",
+      "dom-1508": "<a></a>",
+      "dom-1511": "<a></a>",
+      "dom-1512": "<a></a>",
+      "dom-1513": "<a></a>",
+      "dom-1514": "<a></a>",
+      "dom-1520": "<a></a>",
+      "dom-1521": "<a></a>",
+      "dom-1523": "<a></a>",
+      "dom-1524": "<a></a>",
+      "dom-1529": "<a></a>",
+      "dom-1534": "<a></a>",
+      "dom-1535": "<a></a>",
+      "dom-1539": "",
+      "dom-1540": "",
+      "dom-1542": "",
+      "dom-1543": "",
+      "dom-1548": "",
+      "dom-1549": "",
+      "dom-1554": "",
+      "dom-1555": ""
     }
   },
   "test4": {
@@ -179,22 +365,49 @@
       "file": "test4",
       "total": 85,
       "data": 85,
+      "contexts": 0,
+      "xml": 0,
       "omitted": 13,
-      "tokenDifferences": 0,
-      "excluded": 10,
-      "domDifferences": 0
+      "domDifferences": 10
     },
-    "differences": {}
+    "policy": {
+      "tag": 1,
+      "attribute": 9,
+      "plaintext": 0,
+      "text": 0,
+      "nul": 0,
+      "other": 0
+    },
+    "differences": {
+      "dom-1": "<z 0=\"\"></z>",
+      "dom-4": "<z></z>",
+      "dom-5": "<z></z>",
+      "dom-6": "<z></z>",
+      "dom-7": "<z></z>",
+      "dom-14": "<foo></foo>",
+      "dom-15": "<foo></foo>",
+      "dom-16": "<foo></foo>",
+      "dom-17": "<foo></foo>",
+      "dom-47": ""
+    }
   },
   "unicodeChars": {
     "counts": {
       "file": "unicodeChars",
       "total": 323,
       "data": 323,
+      "contexts": 0,
+      "xml": 0,
       "omitted": 0,
-      "tokenDifferences": 0,
-      "excluded": 0,
       "domDifferences": 28
+    },
+    "policy": {
+      "tag": 0,
+      "attribute": 0,
+      "plaintext": 0,
+      "text": 28,
+      "nul": 0,
+      "other": 0
     },
     "differences": {
       "dom-1": "",
@@ -232,10 +445,18 @@
       "file": "unicodeCharsProblematic",
       "total": 5,
       "data": 5,
+      "contexts": 0,
+      "xml": 0,
       "omitted": 0,
-      "tokenDifferences": 0,
-      "excluded": 0,
       "domDifferences": 0
+    },
+    "policy": {
+      "tag": 0,
+      "attribute": 0,
+      "plaintext": 0,
+      "text": 0,
+      "nul": 0,
+      "other": 0
     },
     "differences": {}
   },
@@ -244,10 +465,18 @@
       "file": "xmlViolation",
       "total": 4,
       "data": 0,
+      "contexts": 0,
+      "xml": 4,
       "omitted": 0,
-      "tokenDifferences": 0,
-      "excluded": 0,
       "domDifferences": 0
+    },
+    "policy": {
+      "tag": 0,
+      "attribute": 0,
+      "plaintext": 0,
+      "text": 0,
+      "nul": 0,
+      "other": 0
     },
     "differences": {}
   }

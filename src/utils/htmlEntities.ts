@@ -127,7 +127,14 @@ export function escapeDecoded(text: string): string {
   return escape(text).replace(/\r/g, "&#13;");
 }
 
+export function decodeText(text: string): string {
+  return decode(text.replace(/\r\n?/g, "\n"));
+}
+
+export function serializeText(text: string): string {
+  return escapeDecoded(text.replace(TEXT_CONTROLS, ""));
+}
+
 export function normalizeText(text: string): string {
-  const decoded = decode(text.replace(/\r\n?/g, "\n"));
-  return escapeDecoded(decoded.replace(TEXT_CONTROLS, ""));
+  return serializeText(decodeText(text));
 }

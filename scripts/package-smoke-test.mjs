@@ -146,6 +146,8 @@ const EXPECTED_PACKED_FILES = [
   "dist/sanitizer/policy.js",
   "dist/sanitizer/rawText.d.ts",
   "dist/sanitizer/rawText.js",
+  "dist/sanitizer/scriptData.d.ts",
+  "dist/sanitizer/scriptData.js",
   "dist/sanitizer/tokenizer.d.ts",
   "dist/sanitizer/tokenizer.js",
   "dist/sanitizer/treeBuilder.d.ts",
