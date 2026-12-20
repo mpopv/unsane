@@ -26,6 +26,8 @@ describe("script data end tag", () => {
     "<!--<script><!--</script>",
     "<!--<script></scrip></script>",
     "<!--<script>--\0></script>",
+    "<!--<script>--!></script>",
+    "<!-- --!><script></script>",
   ])("returns EOF when no tag ends the content in %j", (input) => {
     expect(findScriptEnd(input, 0, "script")).toBe(input.length);
   });

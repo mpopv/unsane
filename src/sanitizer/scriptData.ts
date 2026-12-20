@@ -12,26 +12,28 @@ export function findScriptEnd(
   start: number,
   lastStartTag: string,
 ): number {
-  // Only these markers can change how script data ends. Consume just the
-  // "<" of "<!--" so the two dashes can also end the escape in "<!-->".
-  const markers = /<|-->/g;
-  markers.lastIndex = start;
   let state = ScriptState.Data;
-  let marker: RegExpExecArray | null;
-  while ((marker = markers.exec(html)) !== null) {
-    const next = markers.lastIndex;
-    if (marker[0] === "-->") {
+  for (let position = start; position < html.length; position++) {
+    // Script data has its own escape rules. "--!>" can end a comment,
+    // but only "-->" returns escaped script data to the data state.
+    if (html[position] === "-" && html.startsWith("-->", position)) {
       state = ScriptState.Data;
-    } else if (html[next] === "/") {
+      position += 2;
+      continue;
+    }
+    if (html[position] !== "<") continue;
+    const next = position + 1;
+    if (html[next] === "/") {
       // In double-escaped data, </script> only ends the inner escape.
       if (state === ScriptState.DoubleEscaped) {
         if (isAppropriateEndTag(html, next + 1, "script")) {
           state = ScriptState.Escaped;
         }
       } else if (isAppropriateEndTag(html, next + 1, lastStartTag)) {
-        return marker.index;
+        return position;
       }
     } else if (state === ScriptState.Data && html.startsWith("!--", next)) {
+      // Keep the dashes available for an immediate exit in "<!-->".
       state = ScriptState.Escaped;
     } else if (
       state === ScriptState.Escaped &&
