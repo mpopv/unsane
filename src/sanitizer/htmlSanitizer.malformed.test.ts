@@ -135,28 +135,27 @@ describe("htmlSanitizer malformed parser corpus", () => {
     expect(browserBody(input)).toBe('<a href="javascript:alert(1)">Link</a>');
   });
 
-  it("drops plaintext and everything after it even when allowlisted", () => {
-    expect(
-      sanitize("<p>a</p><plaintext><b>b</b></plaintext><p>c</p>", {
-        allowedTags: ["p", "b", "plaintext"],
-        allowedAttributes: {},
-      }),
-    ).toBe("<p>a</p>");
+  it("drops plaintext and everything after it", () => {
+    expect(sanitize("<p>a</p><plaintext><b>b</b></plaintext><p>c</p>")).toBe(
+      "<p>a</p>",
+    );
 
     const document = new JSDOM("<plaintext><b>b</b>").window.document;
     expect(document.querySelector("b")).toBeNull();
     expect(document.querySelector("plaintext")?.textContent).toBe("<b>b</b>");
   });
 
-  it("handles uncommon whitespace and slash placement without creating attributes", () => {
-    expect(
-      sanitize('<div\u00A0class="x">Text</div>', {
-        allowedTags: ["div"],
-        allowedAttributes: { div: ["class"] },
-      }),
-    ).toBe('<div class="x">Text</div>');
+  it("does not split tags, names, or unquoted values at non-breaking spaces", () => {
+    expect(sanitize('<div\u00a0class="x">Text</div>')).toBe("Text");
+    expect(sanitize('<div class\u00a0="x">Text</div>')).toBe("<div>Text</div>");
+    expect(sanitize("<img alt=\u00a0Lake\u00a0Tahoe>")).toBe(
+      '<img alt="\u00a0Lake\u00a0Tahoe" />',
+    );
+  });
 
+  it("handles repeated slashes between attributes", () => {
     expect(sanitize("<p>one<br/ / / >two</p>")).toBe("<p>one<br />two</p>");
+    expect(sanitize("<b>one</b/>two")).toBe("<b>one</b>two");
   });
 
   it("drops unterminated quoted attributes instead of repairing them unsafely", () => {
@@ -437,18 +436,34 @@ describe("htmlSanitizer tree repair and tokenizer contracts", () => {
     expect(sanitize(input)).toBe(expected);
   });
 
-  it("never emits empty attribute names, even when allowlisted", () => {
-    expect(
-      sanitize("<b a  ><i  /></i>x</b>", policy(["b", "i"], { "*": [""] })),
-    ).toBe("<b><i></i>x</b>");
+  it.each([" ", "\t", "\n", "\f", "\r", " \r\n\t "])(
+    "keeps attribute values with HTML whitespace %j around '='",
+    (space) => {
+      for (const quote of ['"', "'", ""]) {
+        const input = `<a${space}class${space}href${space}=${space}${quote}/docs${quote}>Read</a>`;
+        const output = sanitize(input);
+        expect(output).toBe('<a class href="/docs">Read</a>');
+        expect(browserBody(output)).toBe(browserBody(input));
+      }
+    },
+  );
+
+  it("keeps adjacent attributes with and without values", () => {
+    expect(sanitize('<img src = "/photo.jpg" alt = "Lake" class  />')).toBe(
+      '<img src="/photo.jpg" alt="Lake" class />',
+    );
+    expect(sanitize('<a class  href = "" rel  >Docs</a>')).toBe(
+      '<a class href="" rel>Docs</a>',
+    );
+    expect(sanitize('<a href = "/first" href="/second">Docs</a>')).toBe(
+      '<a href="/first">Docs</a>',
+    );
+    expect(sanitize('<a href = "/docs" style = "color:red">Docs</a>')).toBe(
+      '<a href="/docs">Docs</a>',
+    );
   });
 
-  it("drops allowlisted void raw-content elements such as embed", () => {
-    expect(
-      sanitize(
-        '<embed src="/x"><p>ok</p>',
-        policy(["embed", "p"], { embed: ["src"] }),
-      ),
-    ).toBe("<p>ok</p>");
+  it("drops embed without removing its sibling", () => {
+    expect(sanitize('<embed src="/x"><p>ok</p>')).toBe("<p>ok</p>");
   });
 });

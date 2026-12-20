@@ -24,9 +24,31 @@ describe("createSanitizer", () => {
     );
   });
 
+  it("rejects unknown options in both public entry points", () => {
+    const options = { allowedTag: ["p"], maxInputLength: 100 };
+    expect(() => createSanitizer(options)).toThrow(
+      'Unknown sanitizer option "allowedTag".',
+    );
+    expect(() => sanitize("<p>test</p>", options)).toThrow(
+      'Unknown sanitizer option "allowedTag".',
+    );
+    const missingValue = { ...options, allowedTag: undefined };
+    expect(() => createSanitizer(missingValue)).toThrow(TypeError);
+  });
+
+  it("replaces only the specified default lists", () => {
+    const input = '<p class="note"><a href="/docs" title="Guide">Docs</a></p>';
+    expect(sanitize(input, { allowedTags: ["a"] })).toBe(
+      '<a href="/docs">Docs</a>',
+    );
+    expect(sanitize(input, { allowedAttributes: { a: ["title"] } })).toBe(
+      '<p><a title="Guide">Docs</a></p>',
+    );
+  });
+
   it("rejects an invalid input limit when the policy is compiled", () => {
     expect(() => createSanitizer({ maxInputLength: -1 })).toThrow(
-      "maxInputLength must be a non-negative number.",
+      "maxInputLength must be a non-negative safe integer or Infinity.",
     );
   });
 

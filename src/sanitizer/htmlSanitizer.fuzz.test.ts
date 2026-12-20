@@ -266,6 +266,33 @@ const benignMarkupArbitrary = fc
   )
   .map((nodes) => nodes.join(""));
 
+// Keep this markup within the default policy. Every attribute and element
+// should have the same meaning when a browser reads the output.
+const permittedFragmentArbitrary = fc
+  .record({
+    container: fc.constantFrom("p", "div", "blockquote", "h2"),
+    formatting: fc.constantFrom("strong", "em", "code", "span", "b", "i"),
+    text: fc.constantFrom("Docs", "café", "&lt;code&gt;", "A &amp; B", "📖"),
+    href: fc.constantFrom("/docs", "../guide", "#top", "https://example.org/a"),
+    src: fc.constantFrom("lake.jpg", "/img/lake.png", "https://example.org/b"),
+    alt: fc.constantFrom("", "Lake &amp; sky", "👩‍💻", "می‌روم", "👩&#8205;💻"),
+    before: fc.constantFrom("", " ", "\t", "\n", "\r\n", "\f"),
+    after: whitespaceArbitrary,
+    quote: quoteArbitrary,
+  })
+  .map(
+    ({ container, formatting, text, href, src, alt, before, after, quote }) => {
+      const equals = `${before}=${after}`;
+      return (
+        `<${container} class${equals}"article lead">` +
+        `<a href${equals}${quote}${href}${quote} target="_self">` +
+        `<${formatting}>${text}</${formatting}></a> ` +
+        `<img src${equals}${quote}${src}${quote} alt${equals}'${alt}' width=80 height=60>` +
+        `</${container}>`
+      );
+    },
+  );
+
 const safePolicyArbitrary: fc.Arbitrary<SanitizerOptions | undefined> =
   fc.oneof(
     fc.constant(undefined),
@@ -286,7 +313,8 @@ const safePolicyArbitrary: fc.Arbitrary<SanitizerOptions | undefined> =
   );
 
 function createBrowserBody() {
-  return new JSDOM("<body></body>").window.document.body;
+  return new JSDOM("<body></body>", { url: "https://example.com/news/" }).window
+    .document.body;
 }
 
 type BrowserBody = ReturnType<typeof createBrowserBody>;
@@ -401,6 +429,27 @@ describe("htmlSanitizer adversarial generation", () => {
         numRuns: 1_000,
         seed: 0x5eedc0de,
       },
+    );
+  });
+
+  it("preserves permitted formatting, text, attributes and destinations", () => {
+    const inputBody = createBrowserBody();
+    const outputBody = createBrowserBody();
+
+    fc.assert(
+      fc.property(permittedFragmentArbitrary, (input) => {
+        inputBody.innerHTML = input;
+        outputBody.innerHTML = sanitize(input);
+
+        expect(outputBody.querySelector("a")?.href, input).toBe(
+          inputBody.querySelector("a")!.href,
+        );
+        expect(outputBody.querySelector("img")?.src, input).toBe(
+          inputBody.querySelector("img")!.src,
+        );
+        expect(outputBody.isEqualNode(inputBody), input).toBe(true);
+      }),
+      { numRuns: 200, seed: 0x5eedc0de },
     );
   });
 

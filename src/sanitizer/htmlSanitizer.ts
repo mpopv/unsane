@@ -4,10 +4,8 @@
  * Uses an inline tokenizer to parse HTML and rebuild it safely in a single pass
  *
  * Tokenizer invariants:
- * - Parsing advances left-to-right with an explicit state enum (TEXT, TAG_START,
- *   TAG_NAME, ATTR_NAME, ATTR_VALUE_START, ATTR_VALUE, TAG_END). Every state
- *   transition funnels through a single loop so we can reason about how
- *   malformed markup is repaired.
+ * - The parser reads from left to right. A single loop controls each state
+ *   transition and the recovery from malformed markup.
  * - Tag names and attribute names are normalized to lowercase before any
  *   allowlist check. Attribute/value pairs are buffered until the tag closes
  *   so that removal decisions are made on the complete attribute list.
@@ -27,7 +25,6 @@ import { normalizeText } from "../utils/htmlEntities.js";
 import {
   assertValidInput,
   compilePolicy,
-  isAllowedElement,
   serializeAttributes,
 } from "./policy.js";
 import type { CompiledPolicy, ParsedAttribute } from "./policy.js";
@@ -44,9 +41,12 @@ const enum ParserState {
   TagName,
   TagEnd,
   AttrName,
+  AfterAttrName,
   AttrValueStart,
   AttrValue,
 }
+
+const HTML_SPACE = /[ \t\n\f\r]/;
 
 // Define void elements (tags that should be self-closing)
 const VOID_ELEMENTS = new Set(
@@ -184,12 +184,7 @@ function sanitizeWithPolicy(html: string, policy: CompiledPolicy): string {
     attrs: ParsedAttribute[],
     selfClosing: boolean,
   ) {
-    // Skip dangerous raw-content and namespace containers entirely for security.
-    if (shouldSkipElementContent(tagName)) {
-      return;
-    }
-
-    if (isAllowedElement(tagName, policy)) {
+    if (policy.allowedTags.has(tagName)) {
       repairTreeForStartTag(tagName);
 
       const attrsStr = serializeAttributes(attrs, tagName, policy);
@@ -298,30 +293,34 @@ function sanitizeWithPolicy(html: string, policy: CompiledPolicy): string {
         break;
 
       case ParserState.TagName:
-        if (/[a-zA-Z0-9\-_]/.test(char)) {
-          tagNameBuffer += char.toLowerCase();
-        } else if (/\s/.test(char)) {
+        if (HTML_SPACE.test(char)) {
           state = ParserState.AttrName;
         } else if (char === ">") {
           finishTag();
-        } else if (char === "/" && !isClosingTag) {
+        } else if (char === "/") {
           state = ParserState.TagEnd;
+        } else {
+          tagNameBuffer += char.toLowerCase();
         }
         break;
 
       case ParserState.AttrName:
-        if (/[a-zA-Z0-9\-_:]/.test(char)) {
-          attrNameBuffer += char.toLowerCase();
+      case ParserState.AfterAttrName:
+        if (HTML_SPACE.test(char)) {
+          // A value can still follow whitespace after the attribute name.
+          state = ParserState.AfterAttrName;
         } else if (char === "=") {
           state = ParserState.AttrValueStart;
-        } else if (/\s/.test(char)) {
-          takeBooleanAttribute();
         } else if (char === ">") {
           takeBooleanAttribute();
           finishTag();
-        } else if (char === "/" && !isClosingTag) {
+        } else if (char === "/") {
           takeBooleanAttribute();
           state = ParserState.TagEnd;
+        } else {
+          if (state === ParserState.AfterAttrName) takeBooleanAttribute();
+          attrNameBuffer += char.toLowerCase();
+          state = ParserState.AttrName;
         }
         break;
 
@@ -330,7 +329,7 @@ function sanitizeWithPolicy(html: string, policy: CompiledPolicy): string {
           inQuote = char;
           attrValueStart = position + 1;
           state = ParserState.AttrValue;
-        } else if (/\s/.test(char)) {
+        } else if (HTML_SPACE.test(char)) {
           // Just skip whitespace
         } else if (char === ">") {
           // Attribute with empty value; finishTag() resets the name buffer.
@@ -349,7 +348,7 @@ function sanitizeWithPolicy(html: string, policy: CompiledPolicy): string {
           takeAttributeValue(position);
           inQuote = "";
           state = ParserState.AttrName;
-        } else if (!inQuote && /[\s>]/.test(char)) {
+        } else if (!inQuote && (char === ">" || HTML_SPACE.test(char))) {
           // End of unquoted attribute
           takeAttributeValue(position);
 

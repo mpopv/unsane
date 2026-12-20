@@ -1,32 +1,35 @@
 # html5lib tokenizer corpus scope
 
-Unsane runs a pinned, hermetic subset of the upstream
-[`html5lib-tests`](https://github.com/html5lib/html5lib-tests) tokenizer corpus.
-The generated snapshot records the exact upstream commit, source file, test
-description, input, and reference token stream. Refresh it with:
+Unsane runs selected [html5lib tokenizer tests](https://github.com/html5lib/html5lib-tests)
+from a local file. The file identifies the upstream commit. Each test
+includes its source file, description, input, and expected tokens.
+
+To update the file, run these commands.
 
 ```sh
 npm run test:update-html5lib
+npx prettier --write test/corpus/html5lib-applicable.json
 ```
 
-The adapter compares browser DOM fragments produced from upstream tokenizer
-tokens with browser DOM fragments produced from Unsane's sanitized output. It
-is intentionally limited to cases that match Unsane's contract:
+The test uses JSDOM to parse two HTML fragments. It builds one fragment from
+the expected tokens. Unsane produces the other fragment from the input.
+The test compares the HTML that JSDOM returns for each fragment.
 
-- the default HTML data state, because Unsane accepts complete fragments rather
-  than exposing tokenizer-state entry points;
-- HTML fragment tokens, excluding SVG, MathML, CDATA, and full-document tree
-  construction;
-- inert test attributes, because active capabilities have separate security
-  oracles and cannot be enabled by a custom policy;
-- names accepted by Unsane's compact tag/attribute grammar. Upstream cases that
-  create names containing `<` or `=`, or emit a bare `</` text token, are
-  conservative preservation deviations rather than security gaps and are not
-  selected;
-- tokenizer behavior, not parse-error diagnostics, source locations, or exact
-  serialization spelling.
+The attribute tests include spaces before and after `=` with a missing value.
+The upstream cases do not include a space before `=` with a nonempty value.
+Use a separate regression test for links such as `<a href = "/docs">Read</a>`.
 
-Cases outside this scope remain covered by the browser mutation-XSS matrix,
-the adversarial generator, and focused security regressions. Any future
-security-relevant mismatch found while expanding this snapshot must first be
-minimized into the permanent regression corpus, then added here once fixed.
+Use these rules to select tests.
+
+- Start in the default HTML data state.
+- Use HTML fragments. Exclude full documents, SVG, MathML, and CDATA.
+- Use supported tag names and inert attributes. Exclude names that contain
+  `<` or `=` and cases that emit `</` as text.
+
+This comparison does not check parse errors, source locations, or the exact
+spelling of the output. Separate browser tests and regression tests check
+the security rules.
+
+If you find a difference that affects security, add the smallest example
+to the regression tests. After you fix the problem, add the upstream case
+to `scripts/update-html5lib-corpus.mjs` and update the local file.

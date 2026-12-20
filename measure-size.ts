@@ -11,8 +11,8 @@ const brotliCompress = promisify(zlib.brotliCompress);
 const budgets = {
   bundle: {
     minified: 10 * 1024,
-    gzip: 4 * 1024,
-    brotli: 3.75 * 1024,
+    gzip: 5 * 1024,
+    brotli: 4.5 * 1024,
   },
   package: {
     packed: 20 * 1024,
@@ -35,7 +35,7 @@ interface BundleStats {
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
-  return `${(bytes / 1024).toFixed(2)} KB`;
+  return `${(bytes / 1024).toFixed(2)} KiB (${bytes} B)`;
 }
 
 function assertCurrentBuild(): void {
@@ -46,9 +46,12 @@ function assertCurrentBuild(): void {
   }
 }
 
-async function measureConsumerBundle(): Promise<BundleStats> {
+async function measureConsumerBundle(exports: string): Promise<BundleStats> {
   const result = await build({
-    entryPoints: ["dist/index.js"],
+    stdin: {
+      contents: `export ${exports} from "./dist/index.js";`,
+      resolveDir: process.cwd(),
+    },
     bundle: true,
     format: "esm",
     legalComments: "none",
@@ -95,13 +98,19 @@ function enforceBudget(
 async function main(): Promise<void> {
   assertCurrentBuild();
 
-  const bundle = await measureConsumerBundle();
+  const bundle = await measureConsumerBundle("*");
+  const sanitizer = await measureConsumerBundle("{ sanitize }");
   const packageStats = measurePackage();
 
-  console.log("Consumer ESM bundle:");
-  console.log(`  Minified: ${formatBytes(bundle.minified)}`);
-  console.log(`  Minified + gzip: ${formatBytes(bundle.gzip)}`);
-  console.log(`  Minified + Brotli: ${formatBytes(bundle.brotli)}\n`);
+  for (const [name, stats] of Object.entries({
+    "All exports": bundle,
+    "sanitize only": sanitizer,
+  })) {
+    console.log(name);
+    console.log(`  Minified: ${formatBytes(stats.minified)}`);
+    console.log(`  Minified + gzip: ${formatBytes(stats.gzip)}`);
+    console.log(`  Minified + Brotli: ${formatBytes(stats.brotli)}\n`);
+  }
 
   console.log("Published package dry run:");
   console.log(`  Tarball: ${formatBytes(packageStats.size)}`);

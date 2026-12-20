@@ -84,16 +84,30 @@ const benignCases = [
     html: '<a href="https://example.com" rel="noopener" target="_self" class="btn">Visit</a>',
   },
   {
+    name: "whitespace around a link assignment",
+    html: '<a href = "/docs" class = "btn">Visit</a>',
+  },
+  {
+    name: "list with a query string and formatting",
+    html: '<ul><li><strong>Now</strong></li><li><a href="/docs?q=1&amp;p=2">Read</a></li></ul>',
+  },
+  {
     name: "image with metadata",
     html: '<img src="https://example.com/x.png" alt="Example" width="100" height="50" class="img" />',
   },
   {
+    name: "image with joining characters in the alternative text",
+    html: '<img src = "/photo.png" alt = "👩‍💻 می‌روم">',
+  },
+  {
     name: "table structure",
     html: '<table class="layout"><tr><td id="cell">content</td></tr></table>',
+    expected: '<table class="layout"><tr><td>content</td></tr></table>',
   },
   {
     name: "code block inside div",
     html: '<div id="note" class="alert"><code>const x = 1;</code></div>',
+    expected: '<div class="alert"><code>const x = 1;</code></div>',
   },
   {
     name: "multiline Markdown output",
@@ -156,16 +170,17 @@ function expectExecutableOutputInvariants(html: string): void {
 
 describe("htmlSanitizer benign differential parity", () => {
   for (const testCase of benignCases) {
-    it(`matches reference sanitizers for ${testCase.name}`, () => {
-      const unsaneResult = canonicalize(sanitize(testCase.html));
-      const domPurifyResult = canonicalize(
-        sanitizeWithDOMPurify(testCase.html),
-      );
-      const sanitizeHtmlResult = canonicalize(
-        sanitizeWithSanitizeHtml(testCase.html),
-      );
-
-      expect([domPurifyResult, sanitizeHtmlResult]).toContain(unsaneResult);
+    it(`preserves the expected DOM for ${testCase.name}`, () => {
+      const expected = canonicalize(testCase.expected ?? testCase.html);
+      expect(canonicalize(sanitize(testCase.html)), "Unsane").toBe(expected);
+      expect(
+        canonicalize(sanitizeWithDOMPurify(testCase.html)),
+        "DOMPurify",
+      ).toBe(expected);
+      expect(
+        canonicalize(sanitizeWithSanitizeHtml(testCase.html)),
+        "sanitize-html",
+      ).toBe(expected);
     });
   }
 });

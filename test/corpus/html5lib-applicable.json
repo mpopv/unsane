@@ -138,6 +138,93 @@
     },
     {
       "file": "test1.test",
+      "description": "Hexadecimal entity in attribute",
+      "input": "<h a='&#x3f;'></h>",
+      "output": [
+        [
+          "StartTag",
+          "h",
+          {
+            "a": "?"
+          }
+        ],
+        ["EndTag", "h"]
+      ]
+    },
+    {
+      "file": "test1.test",
+      "description": "Entity in attribute without semicolon ending in x",
+      "input": "<h a='&notx'>",
+      "output": [
+        [
+          "StartTag",
+          "h",
+          {
+            "a": "&notx"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "test1.test",
+      "description": "Entity in attribute without semicolon ending in 1",
+      "input": "<h a='&not1'>",
+      "output": [
+        [
+          "StartTag",
+          "h",
+          {
+            "a": "&not1"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "test1.test",
+      "description": "Entity in attribute without semicolon",
+      "input": "<h a='&COPY'>",
+      "output": [
+        [
+          "StartTag",
+          "h",
+          {
+            "a": "©"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "test1.test",
+      "description": "Unquoted attribute ending in ampersand",
+      "input": "<s o=& t>",
+      "output": [
+        [
+          "StartTag",
+          "s",
+          {
+            "o": "&",
+            "t": ""
+          }
+        ]
+      ]
+    },
+    {
+      "file": "test1.test",
+      "description": "Unquoted attribute at end of tag with final character of &, with tag followed by characters",
+      "input": "<a a=a&>foo",
+      "output": [
+        [
+          "StartTag",
+          "a",
+          {
+            "a": "a&"
+          }
+        ],
+        ["Character", "foo"]
+      ]
+    },
+    {
+      "file": "test1.test",
       "description": "Simple comment",
       "input": "<!--comment-->",
       "output": [["Comment", "comment"]]
@@ -259,6 +346,21 @@
     },
     {
       "file": "test2.test",
+      "description": "Empty attribute followed by uppercase attribute",
+      "input": "<h a B=''>",
+      "output": [
+        [
+          "StartTag",
+          "h",
+          {
+            "a": "",
+            "b": ""
+          }
+        ]
+      ]
+    },
+    {
+      "file": "test2.test",
       "description": "StartTag containing /",
       "input": "<h/a='b'>",
       "output": [
@@ -351,6 +453,174 @@
           "a",
           {
             "0": ""
+          }
+        ]
+      ]
+    },
+    {
+      "file": "test3.test",
+      "description": "<a a =>",
+      "input": "<a a =>",
+      "output": [
+        [
+          "StartTag",
+          "a",
+          {
+            "a": ""
+          }
+        ]
+      ]
+    },
+    {
+      "file": "test3.test",
+      "description": "<a a= >",
+      "input": "<a a= >",
+      "output": [
+        [
+          "StartTag",
+          "a",
+          {
+            "a": ""
+          }
+        ]
+      ]
+    },
+    {
+      "file": "test3.test",
+      "description": "<a a=\\u0009>",
+      "input": "<a a=\t>",
+      "output": [
+        [
+          "StartTag",
+          "a",
+          {
+            "a": ""
+          }
+        ]
+      ]
+    },
+    {
+      "file": "test3.test",
+      "description": "<a a=\\u000A>",
+      "input": "<a a=\n>",
+      "output": [
+        [
+          "StartTag",
+          "a",
+          {
+            "a": ""
+          }
+        ]
+      ]
+    },
+    {
+      "file": "test3.test",
+      "description": "<a a=\\u000C>",
+      "input": "<a a=\f>",
+      "output": [
+        [
+          "StartTag",
+          "a",
+          {
+            "a": ""
+          }
+        ]
+      ]
+    },
+    {
+      "file": "test3.test",
+      "description": "<a a=\\u000D>",
+      "input": "<a a=\r>",
+      "output": [
+        [
+          "StartTag",
+          "a",
+          {
+            "a": ""
+          }
+        ]
+      ]
+    },
+    {
+      "file": "test3.test",
+      "description": "<a a=a\\u0009>",
+      "input": "<a a=a\t>",
+      "output": [
+        [
+          "StartTag",
+          "a",
+          {
+            "a": "a"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "test3.test",
+      "description": "<a a=a/>",
+      "input": "<a a=a/>",
+      "output": [
+        [
+          "StartTag",
+          "a",
+          {
+            "a": "a/"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "test3.test",
+      "description": "<a a=\" \">",
+      "input": "<a a=\" \">",
+      "output": [
+        [
+          "StartTag",
+          "a",
+          {
+            "a": " "
+          }
+        ]
+      ]
+    },
+    {
+      "file": "test3.test",
+      "description": "<a a=\"=\">",
+      "input": "<a a=\"=\">",
+      "output": [
+        [
+          "StartTag",
+          "a",
+          {
+            "a": "="
+          }
+        ]
+      ]
+    },
+    {
+      "file": "test3.test",
+      "description": "<a a='>'>",
+      "input": "<a a='>'>",
+      "output": [
+        [
+          "StartTag",
+          "a",
+          {
+            "a": ">"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "test3.test",
+      "description": "<a a=\\uDBC0\\uDC00>",
+      "input": "<a a=􀀀>",
+      "output": [
+        [
+          "StartTag",
+          "a",
+          {
+            "a": "􀀀"
           }
         ]
       ]
@@ -477,6 +747,62 @@
     },
     {
       "file": "test4.test",
+      "description": "Uppercase attribute name",
+      "input": "<x X>",
+      "output": [
+        [
+          "StartTag",
+          "x",
+          {
+            "x": ""
+          }
+        ]
+      ]
+    },
+    {
+      "file": "test4.test",
+      "description": "Duplicate different-case attributes",
+      "input": "<x x=1 x=2 X=3>",
+      "output": [
+        [
+          "StartTag",
+          "x",
+          {
+            "x": "1"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "test4.test",
+      "description": "' after ampersand in double-quoted attribute value",
+      "input": "<z z=\"&'\">",
+      "output": [
+        [
+          "StartTag",
+          "z",
+          {
+            "z": "&'"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "test4.test",
+      "description": "\" after ampersand in single-quoted attribute value",
+      "input": "<z z='&\"'>",
+      "output": [
+        [
+          "StartTag",
+          "z",
+          {
+            "z": "&\""
+          }
+        ]
+      ]
+    },
+    {
+      "file": "test4.test",
       "description": "CR LF",
       "input": "\r\n",
       "output": [["Character", "\n"]]
@@ -504,6 +830,48 @@
       "description": "CR at EOF",
       "input": "\r",
       "output": [["Character", "\n"]]
+    },
+    {
+      "file": "entities.test",
+      "description": "Undefined named entity in a single-quoted attribute value ending in semicolon and whose name starts with a known entity name.",
+      "input": "<h a='&noti;'>",
+      "output": [
+        [
+          "StartTag",
+          "h",
+          {
+            "a": "&noti;"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "entities.test",
+      "description": "Entity name requiring semicolon instead followed by the equals sign in a single-quoted attribute value.",
+      "input": "<h a='&lang='>",
+      "output": [
+        [
+          "StartTag",
+          "h",
+          {
+            "a": "&lang="
+          }
+        ]
+      ]
+    },
+    {
+      "file": "entities.test",
+      "description": "Valid entity name followed by the equals sign in a single-quoted attribute value.",
+      "input": "<h a='&not='>",
+      "output": [
+        [
+          "StartTag",
+          "h",
+          {
+            "a": "&not="
+          }
+        ]
+      ]
     },
     {
       "file": "entities.test",
@@ -563,9 +931,63 @@
     },
     {
       "file": "entities.test",
+      "description": "Entity name requiring semicolon instead followed by the equals sign in an unquoted attribute value.",
+      "input": "<h a=&lang=>",
+      "output": [
+        [
+          "StartTag",
+          "h",
+          {
+            "a": "&lang="
+          }
+        ]
+      ]
+    },
+    {
+      "file": "entities.test",
+      "description": "Valid entity name followed by the equals sign in an unquoted attribute value.",
+      "input": "<h a=&not=>",
+      "output": [
+        [
+          "StartTag",
+          "h",
+          {
+            "a": "&not="
+          }
+        ]
+      ]
+    },
+    {
+      "file": "entities.test",
       "description": "Ambiguous ampersand.",
       "input": "&rrrraannddom;",
       "output": [["Character", "&rrrraannddom;"]]
+    },
+    {
+      "file": "domjs.test",
+      "description": "Non BMP-charref in attribute",
+      "input": "<p id=\"&NotEqualTilde;\">",
+      "output": [
+        [
+          "StartTag",
+          "p",
+          {
+            "id": "≂̸"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "numericEntities.test",
+      "description": "Valid numeric entity character U+0026",
+      "input": "&#x0026;",
+      "output": [["Character", "&"]]
+    },
+    {
+      "file": "numericEntities.test",
+      "description": "Valid numeric entity character U+10000",
+      "input": "&#x10000;",
+      "output": [["Character", "𐀀"]]
     }
   ]
 }
