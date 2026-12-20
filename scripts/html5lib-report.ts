@@ -1,4 +1,4 @@
-import { deepStrictEqual, strictEqual } from "node:assert";
+import { deepStrictEqual } from "node:assert";
 import { compareSuite, expectations, suites } from "../test/corpus/html5lib.js";
 
 const results = suites.map(compareSuite);
@@ -9,42 +9,39 @@ deepStrictEqual(
 );
 for (const result of results) {
   deepStrictEqual(result, expectations[result.counts.file]);
-  strictEqual(result.counts.tokenDifferences, 0);
 }
 
-function hasControl(value: string): boolean {
-  return /\p{Cc}/u.test(value.replace(/[\t\n\f\r]/g, ""));
-}
-
-const totals = { data: 0, compared: 0, matched: 0, text: 0, nul: 0, other: 0 };
-for (const [position, { counts, differences }] of results.entries()) {
+const totals = {
+  data: 0,
+  contexts: 0,
+  xml: 0,
+  matched: 0,
+  tag: 0,
+  attribute: 0,
+  plaintext: 0,
+  text: 0,
+  nul: 0,
+  other: 0,
+};
+for (const { counts, policy } of results) {
   totals.data += counts.data;
-  totals.compared += counts.data - counts.excluded;
-  totals.matched += counts.data - counts.excluded - counts.domDifferences;
-  for (const [index, input, tokens] of suites[position].cases) {
-    if (!(`dom-${index}` in differences)) continue;
-    const [token] = tokens;
-    if (
-      tokens.length === 1 &&
-      token[0] === "Character" &&
-      hasControl(token[1])
-    ) {
-      totals.text++;
-    } else if (
-      tokens.length === 1 &&
-      token[0] === "StartTag" &&
-      hasControl(input)
-    ) {
-      if (input.includes("\0")) totals.nul++;
-      else totals.other++;
-    } else {
-      throw new Error(`Unclassified DOM difference in ${counts.file}:${index}`);
-    }
-  }
+  totals.contexts += counts.contexts;
+  totals.xml += counts.xml;
+  totals.matched += counts.data - counts.domDifferences;
+  for (const key of Object.keys(policy) as (keyof typeof policy)[])
+    totals[key] += policy[key];
 }
-console.log(`All ${totals.data} data-state token comparisons match.`);
 console.log(
-  `The sanitized DOM matches the unfiltered reference in ${totals.matched} of ${totals.compared} cases.`,
+  `All ${totals.data + totals.contexts} HTML token checks match. These include ${totals.data} data-state checks and ${totals.contexts} other start-state checks.`,
+);
+console.log(
+  `The ${totals.xml} XML coercion records have separate HTML regression tests.`,
+);
+console.log(
+  `The sanitized DOM matches the unfiltered reference in ${totals.matched} of ${totals.data} cases. All data-state records have DOM checks.`,
+);
+console.log(
+  `The policy removes unsupported tag names in ${totals.tag} cases, unsupported attributes in ${totals.attribute} cases and plaintext in ${totals.plaintext} case.`,
 );
 console.log(
   `The policy removes controls from text in ${totals.text} cases. It drops attributes with a raw NUL in ${totals.nul} cases and other controls in ${totals.other} cases.`,

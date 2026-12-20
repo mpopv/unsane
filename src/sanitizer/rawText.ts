@@ -12,6 +12,19 @@ export function asciiLowercase(value: string): string {
   return value.replace(/[A-Z]+/g, (letters) => letters.toLowerCase());
 }
 
+/** Compare an ASCII name and require a delimiter after it. */
+export function isAppropriateEndTag(
+  html: string,
+  nameStart: number,
+  name: string,
+): boolean {
+  const end = nameStart + name.length;
+  return (
+    TAG_NAME_DELIMITER.test(html.charAt(end)) &&
+    asciiLowercase(html.slice(nameStart, end)) === name
+  );
+}
+
 export function shouldSkipElementContent(tagName: string): boolean {
   return SKIPPED_CONTENT.has(tagName);
 }
@@ -34,36 +47,22 @@ export function findCommentEnd(html: string, position: number): number {
   return end.test(html) ? end.lastIndex - 1 : html.length - 1;
 }
 
-export function findSkippedContentEnd(
+/** Return the first bracket of the terminator or the length at EOF. */
+export function findCdataEnd(html: string, start: number): number {
+  const end = html.indexOf("]]>", start);
+  return end === -1 ? html.length : end;
+}
+
+/** RCDATA and RAWTEXT share the same end tag rules. */
+export function findRawTextEnd(
   html: string,
-  tagName: string,
-  openTagEnd: number,
-  tagStart: number,
+  start: number,
+  name: string,
 ): number {
-  // Browsers never leave the PLAINTEXT state, so it swallows the rest.
-  if (tagName === "plaintext") return html.length - 1;
-
-  if (
-    (tagName === "svg" || tagName === "math") &&
-    html.slice(tagStart, openTagEnd).trimEnd().endsWith("/")
-  ) {
-    return openTagEnd;
+  let position = html.indexOf("</", start);
+  while (position >= 0) {
+    if (isAppropriateEndTag(html, position + 2, name)) return position;
+    position = html.indexOf("</", position + 2);
   }
-
-  let closeTagStart = html.indexOf("</", openTagEnd + 1);
-  while (closeTagStart >= 0) {
-    const nameStart = closeTagStart + 2;
-    const candidate = html.slice(nameStart, nameStart + tagName.length);
-    const boundary = html[nameStart + tagName.length];
-    if (
-      asciiLowercase(candidate) === tagName &&
-      TAG_NAME_DELIMITER.test(boundary)
-    ) {
-      return findTagEnd(html, nameStart + tagName.length);
-    }
-
-    closeTagStart = html.indexOf("</", nameStart);
-  }
-
-  return html.length - 1;
+  return html.length;
 }

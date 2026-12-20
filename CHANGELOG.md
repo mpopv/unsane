@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Fixes
+
+- The parser now reads quoted attributes on the start and end tags of discarded elements. A `>` in a quoted value cannot end the tag.
+- The parser keeps double-escaped script text inside the discarded script.
+- The parser now tracks nested SVG and MathML elements with the same name. It ignores apparent end tags in CDATA sections, comments and quoted attributes. A slash in an unquoted attribute value no longer closes a foreign element.
+- The [conformance tests](https://github.com/mpopv/unsane/blob/main/test/corpus/html5lib-deviations.md) now cover all 6,806 HTML records across six tokenizer start states. All 7,032 HTML token checks pass. Separate tests check the four XML inputs under HTML rules.
+- All 6,690 data-state records now have DOM checks. The 116 additional checks cover unsupported names and `plaintext`. The name and control character rules stay the same.
+
 ## 0.3.1 (2026-12-20)
 
 ### Fixes

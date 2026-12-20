@@ -12,6 +12,8 @@ with untrusted input.
 ## Features
 
 - The tokenizer reads one HTML fragment from left to right.
+- The parser checks quoted tag boundaries, script escapes and CDATA sections
+  when it removes excluded elements.
 - The tree builder applies the policy, closes open tags and writes the output.
   It does not keep a second copy of the tree.
 - The decoder supports all HTML named and numeric character references.
@@ -163,6 +165,9 @@ input, Unsane removes them.
 A `<plaintext>` start tag makes the browser read all subsequent input as
 text. Unsane removes the tag and everything that follows it. A literal
 `</plaintext>` does not end this text.
+
+For example, `<textarea title="> </textarea>">hidden</textarea>tail`
+gives `tail`. The first `</textarea>` is part of the quoted attribute.
 
 ### Attribute values
 

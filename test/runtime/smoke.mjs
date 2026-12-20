@@ -50,6 +50,13 @@ export default {
       '<img /><img alt="��" />',
     );
     check(
+      sanitize(
+        '<script title="> </script>"><!--<script></script>hidden--></script><p>kept</p>',
+      ),
+      "<p>kept</p>",
+    );
+    check(sanitize("<svg><![CDATA[</svg>hidden]]></svg>tail"), "tail");
+    check(
       sanitize('<script>code</script><b onclick="do()">News</b>'),
       "<b>News</b>",
     );
