@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.2 (2026-12-20)
+
 ### Fixes
 
 - The parser now reads quoted attributes on the start and end tags of discarded elements. A `>` in a quoted value cannot end the tag.
