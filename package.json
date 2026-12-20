@@ -23,7 +23,7 @@
     "test:browser": "npm run build && npm run test:browser:built",
     "test:browser:built": "playwright test",
     "test:fuzz": "npm run build && npm run test:fuzz:built",
-    "test:fuzz:built": "jazzer fuzz/sanitizer.fuzz.mjs --sync --mode=regression --timeout=2000 -i dist/ fuzz/corpus",
+    "test:fuzz:built": "node --test fuzz/sanitizer.regression.mjs && jazzer fuzz/sanitizer.fuzz.mjs --sync --mode=regression --timeout=2000 -i dist/ fuzz/corpus",
     "fuzz": "npm run build && jazzer fuzz/sanitizer.fuzz.mjs --sync --timeout=2000 -i dist/ fuzz/corpus -- -max_len=65536 -timeout=2 -rss_limit_mb=2048 -artifact_prefix=fuzz/artifacts/",
     "test:update-html5lib": "node scripts/update-html5lib-corpus.mjs",
     "lint": "eslint .",
@@ -65,14 +65,14 @@
   "devDependencies": {
     "@jazzer.js/core": "^4.0.0",
     "@playwright/test": "^1.61.1",
-    "@stryker-mutator/core": "^9.6.1",
-    "@stryker-mutator/vitest-runner": "^9.6.1",
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/vitest-runner": "^10.2.0",
     "@types/jsdom": "^28.0.3",
     "@types/node": "^25.8.0",
     "@types/sanitize-html": "^2.16.1",
     "@typescript-eslint/eslint-plugin": "^8.59.3",
     "@typescript-eslint/parser": "^8.59.3",
-    "@vitest/coverage-v8": "^3.2.7",
+    "@vitest/coverage-v8": "^4.1.12",
     "dompurify": "^3.4.12",
     "esbuild": "^0.28.1",
     "eslint": "^9.39.4",
@@ -86,11 +86,17 @@
     "sanitize-html": "^2.17.6",
     "tsx": "^4.22.1",
     "typescript": "^5.9.3",
-    "vite": "^6.4.3",
-    "vitest": "^3.2.7"
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12"
   },
   "overrides": {
-    "qs": "^6.15.3"
+    "@stryker-mutator/core": {
+      "minimatch": "^11.0.19"
+    },
+    "cmake-js": {
+      "tar": "^8.1.10"
+    },
+    "qs": "^6.17.2"
   },
   "bin": {
     "unsane": "bin/unsane.js"
