@@ -1,6 +1,6 @@
 {
   "name": "unsane",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "An HTML fragment sanitizer with its own TypeScript parser and no runtime dependencies.",
   "type": "module",
   "main": "./dist/index.js",
