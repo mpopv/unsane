@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.1 (2026-12-20)
+
 ### Fixes
 
 - The tokenizer now replaces NUL with U+FFFD in tag names, attribute names and attribute values. The sanitizer still removes attributes that contained a raw NUL.
