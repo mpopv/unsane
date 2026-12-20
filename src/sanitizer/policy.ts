@@ -170,11 +170,12 @@ export function serializeAttributes(
   const seen = new Set<string>();
   let hasBlankTarget = false;
 
-  for (let [name, value, hasValue] of attributes) {
+  for (let [name, value, hasValue, hadNull] of attributes) {
     // Browsers keep only the first occurrence of a name, so a rejected first
     // value must not let a later duplicate take its place.
     if (seen.has(name)) continue;
     seen.add(name);
+    if (hadNull) continue;
 
     if (!tagAllowedAttributes?.has(name) && !globalAttributes?.has(name)) {
       continue;

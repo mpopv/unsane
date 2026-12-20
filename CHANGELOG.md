@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixes
+
+- The tokenizer now replaces NUL with U+FFFD in tag names, attribute names and attribute values. The sanitizer still removes attributes that contained a raw NUL.
+- The tree builder now decides when to discard an element and its content. The tokenizer can report the `plaintext` start tag. The sanitizer still removes it and all subsequent input.
+- All 6,690 html5lib data-state token checks now pass. The [conformance report](https://github.com/mpopv/unsane/blob/main/test/corpus/html5lib-deviations.md) explains the 80 intentional DOM differences. Chromium, Firefox and WebKit tests check each one.
+
 ## 0.3.0 (2026-12-20)
 
 ### Breaking changes

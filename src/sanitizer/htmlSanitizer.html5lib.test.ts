@@ -12,7 +12,9 @@ describe("html5lib data-state tokens and sanitized fragments", () => {
 
   for (const suite of suites) {
     it(`${suite.file}.test (${suite.cases.length} data-state cases)`, () => {
-      expect(compareSuite(suite)).toEqual(expectations[suite.file]);
+      const actual = compareSuite(suite);
+      expect(actual).toEqual(expectations[suite.file]);
+      expect(actual.counts.tokenDifferences).toBe(0);
     });
   }
 });

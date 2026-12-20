@@ -2,8 +2,14 @@ import { normalizeText } from "../utils/htmlEntities.js";
 import { checkElementDepth } from "./limits.js";
 import { serializeAttributes } from "./policy.js";
 import type { CompiledPolicy } from "./policy.js";
-import { VOID_ELEMENTS } from "./tokenizer.js";
+import { shouldSkipElementContent } from "./rawText.js";
 import type { TokenHandler } from "./tokenizer.js";
+
+const VOID_ELEMENTS = new Set(
+  "area base br col embed hr img input link meta param source track wbr".split(
+    " ",
+  ),
+);
 
 const PARAGRAPH_CLOSING_START_PATTERN =
   /^(address|article|aside|blockquote|div|dl|fieldset|footer|form|h[1-6]|header|hgroup|hr|main|menu|nav|ol|p|pre|section|table|ul)$/;
@@ -86,6 +92,10 @@ export function createTreeBuilder(policy: CompiledPolicy): TreeBuilder {
   }
 
   return {
+    skipElement(name) {
+      return shouldSkipElementContent(name) && !VOID_ELEMENTS.has(name);
+    },
+
     text(value) {
       output.push(normalizeText(value));
     },

@@ -129,13 +129,11 @@
       "total": 69,
       "data": 56,
       "omitted": 22,
-      "tokenDifferences": 1,
+      "tokenDifferences": 0,
       "excluded": 1,
       "domDifferences": 0
     },
-    "differences": {
-      "tokens-68": []
-    }
+    "differences": {}
   },
   "test2": {
     "counts": {
@@ -155,109 +153,25 @@
       "total": 1590,
       "data": 1541,
       "omitted": 1095,
-      "tokenDifferences": 10,
+      "tokenDifferences": 0,
       "excluded": 102,
       "domDifferences": 14
     },
     "differences": {
       "dom-7": "",
       "dom-73": "&lt;",
-      "tokens-1200": [["StartTag", "a\u0000", {}]],
-      "tokens-1209": [
-        [
-          "StartTag",
-          "a",
-          {
-            "\u0000": ""
-          }
-        ]
-      ],
-      "tokens-1242": [
-        [
-          "StartTag",
-          "a",
-          {
-            "a\u0000": ""
-          }
-        ]
-      ],
-      "tokens-1251": [
-        [
-          "StartTag",
-          "a",
-          {
-            "a": "",
-            "\u0000": ""
-          }
-        ]
-      ],
-      "tokens-1303": [
-        [
-          "StartTag",
-          "a",
-          {
-            "a": "\u0000"
-          }
-        ]
-      ],
       "dom-1303": "<a></a>",
       "dom-1304": "<a></a>",
       "dom-1307": "<a></a>",
       "dom-1310": "<a></a>",
-      "tokens-1314": [
-        [
-          "StartTag",
-          "a",
-          {
-            "a": "\u0000"
-          }
-        ]
-      ],
       "dom-1314": "<a></a>",
       "dom-1317": "<a></a>",
-      "tokens-1351": [
-        [
-          "StartTag",
-          "a",
-          {
-            "a": "\u0000"
-          }
-        ]
-      ],
       "dom-1351": "<a></a>",
       "dom-1354": "<a></a>",
-      "tokens-1362": [
-        [
-          "StartTag",
-          "a",
-          {
-            "a": "",
-            "\u0000": ""
-          }
-        ]
-      ],
-      "tokens-1436": [
-        [
-          "StartTag",
-          "a",
-          {
-            "a": "a\u0000"
-          }
-        ]
-      ],
       "dom-1436": "<a></a>",
       "dom-1437": "<a></a>",
       "dom-1440": "<a></a>",
-      "dom-1443": "<a></a>",
-      "tokens-1505": [
-        [
-          "StartTag",
-          "a",
-          {
-            "\u0000": ""
-          }
-        ]
-      ]
+      "dom-1443": "<a></a>"
     }
   },
   "test4": {

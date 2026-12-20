@@ -44,6 +44,12 @@ export default {
       '<a>Read</a><img alt="سلام 👩‍🚀" />',
     );
     check(
+      sanitize(
+        '<img alt="x\0y" alt="later"><img alt="�&#0;"><plaintext>hidden',
+      ),
+      '<img /><img alt="��" />',
+    );
+    check(
       sanitize('<script>code</script><b onclick="do()">News</b>'),
       "<b>News</b>",
     );
