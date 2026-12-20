@@ -67,12 +67,13 @@ npm run analyze-size:built
 npm run benchmark:built
 npm run test:fuzz:built
 npm run smoke:package:built
-npm run release:notes -- "$VERSION" > "$NOTES_FILE"
+npm run --silent release:notes -- "$VERSION" > "$NOTES_FILE"
 
 git switch -c "$RELEASE_BRANCH"
 npm version "$VERSION" --no-git-tag-version
 git add package.json package-lock.json CHANGELOG.md
 git commit -m "chore: release v$VERSION"
+release_head=$(git rev-parse HEAD)
 npm publish --dry-run --ignore-scripts
 git push -u "$REMOTE" "$RELEASE_BRANCH"
 
@@ -97,12 +98,16 @@ if (( check_count == 0 )); then
 fi
 
 gh pr checks "$PR_URL" --watch --interval 10
-gh pr merge "$PR_URL" --merge
+gh pr merge "$PR_URL" --merge --match-head-commit "$release_head"
 
+# Main can advance after the merge. Only tag the merge of this release branch.
+release_commit=$(gh pr view "$PR_URL" --json state,mergeCommit \
+  --jq 'select(.state == "MERGED") | .mergeCommit.oid // empty')
 git fetch "$REMOTE" "$MAIN_BRANCH"
-release_commit=$(git rev-parse "$REMOTE/$MAIN_BRANCH")
-if ! git merge-base --is-ancestor HEAD "$release_commit"; then
-  echo "$REMOTE/$MAIN_BRANCH does not contain the release commit."
+if [[ -z "$release_commit" ]] ||
+  ! git merge-base --is-ancestor "$release_commit" FETCH_HEAD ||
+  [[ "$(git rev-parse "$release_commit^2")" != "$release_head" ]]; then
+  echo "Cannot verify the merge of $release_head into $REMOTE/$MAIN_BRANCH for $PR_URL."
   exit 1
 fi
 
@@ -110,6 +115,7 @@ git tag -a "v$VERSION" "$release_commit" -m "v$VERSION"
 git push "$REMOTE" "v$VERSION"
 
 gh release create "v$VERSION" \
+  --verify-tag \
   --title "v$VERSION" \
   --notes-file "$NOTES_FILE"
 

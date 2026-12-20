@@ -12,7 +12,7 @@ const importTypescript = eslintPluginImport.configs.typescript.rules;
 
 export default [
   {
-    ignores: ["dist/**", "coverage/**", "node_modules/**"],
+    ignores: ["dist/**", "coverage/**", "node_modules/**", ".stryker-tmp/**"],
   },
   {
     files: ["**/*.{js,mjs,ts}"],

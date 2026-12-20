@@ -30,18 +30,24 @@ or simply delete the directory before committing your changes.
 
 ## Release
 
-Releases are started locally but published from GitHub Actions:
+Use a clean `main` branch that matches `origin/main`. Replace `0.1.0` with the
+new version. Run the release script locally.
 
 ```bash
 bin/release.sh 0.1.0
 ```
 
-The script requires a clean `main` branch that matches `origin/main`, runs the
-full verification gate, creates the version commit and tag, pushes them, and
-creates a GitHub release. The `Publish Package` workflow then publishes to npm
-using trusted publishing / OIDC. Release notes are generated from the
-`Unreleased` section of `CHANGELOG.md`; the `npm version` lifecycle rolls those
-notes into a dated version section in the same release commit.
+The script runs the local checks and reads the release notes from the
+`Unreleased` section of `CHANGELOG.md`. It creates a release branch and runs
+`npm version`. This step moves the notes into a dated section.
+
+The script opens a pull request and waits for the checks to pass. It merges
+the pull request only if the release commit still matches the local commit.
+The script checks that `main` contains the merge and that its second parent
+is the release commit. It tags that merge even if `main` has advanced.
+
+The script pushes the tag and creates a GitHub release. The `Publish Package`
+workflow uses npm trusted publishing to publish the package.
 
 Configure the npm package's trusted publisher to point at
 `.github/workflows/publish.yml` before relying on this path.

@@ -1,4 +1,5 @@
 import { DEFAULT_OPTIONS } from "./config.js";
+import { shouldSkipElementContent } from "./rawText.js";
 import type { SanitizerOptions } from "../types.js";
 import {
   decode,
@@ -6,7 +7,7 @@ import {
   normalizeAttributeValue,
 } from "../utils/htmlEntities.js";
 import {
-  isSafeUrlAttributeValue,
+  checkUrlAttributeValue,
   isUrlAttribute,
 } from "../utils/securityUtils.js";
 
@@ -25,11 +26,10 @@ type SerializedAttribute = [
   serializedValue?: string,
 ];
 
-// eslint-disable-next-line no-control-regex
-const UNSAFE_ATTRIBUTE_CHARS_PATTERN = /[\0-\x1f\x7f-\x9f\u200c-\u200f\ufeff]/;
-const UNSUPPORTED_ELEMENTS = new Set(
-  "base body form head html link meta".split(" "),
-);
+const UNSAFE_ATTRIBUTE_CHARS_PATTERN =
+  // eslint-disable-next-line no-control-regex
+  /[\0-\x08\x0b\x0e-\x1f\x7f-\x9f\u200e\u200f\ufeff]/;
+const UNSUPPORTED_ELEMENTS = new Set(["body", "form", "head", "html"]);
 const UNSUPPORTED_ATTRIBUTES = new Set(
   "accesskey attributionsrc autofocus commandfor form formaction formenctype formmethod formnovalidate formtarget http-equiv imagesrcset is nonce ping popover popovertarget popovertargetaction slot srcdoc srcset style tabindex xmlns".split(
     " ",
@@ -40,74 +40,103 @@ function invalid(name: string): never {
   throw new TypeError(`Invalid ${name}.`);
 }
 
-function normalizeStringList(values: unknown, optionName: string): Set<string> {
+function checkRecord(value: unknown, name: string): void {
+  if (typeof value !== "object" || value === null) invalid(name);
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== null && prototype !== Object.prototype) invalid(name);
+}
+
+function supportedTag(name: string): boolean {
+  return (
+    /^[a-z][a-z0-9_]*$/.test(name) &&
+    !UNSUPPORTED_ELEMENTS.has(name) &&
+    !shouldSkipElementContent(name)
+  );
+}
+
+function supportedAttribute(name: string): boolean {
+  return (
+    /^[a-z0-9_:-]+$/.test(name) &&
+    !UNSUPPORTED_ATTRIBUTES.has(name) &&
+    !name.startsWith("on") &&
+    !name.startsWith("xlink:") &&
+    !name.startsWith("xmlns:")
+  );
+}
+
+function normalizeStringList(
+  values: unknown,
+  optionName: string,
+  supported: (name: string) => boolean,
+): Set<string> {
   if (!Array.isArray(values)) invalid(optionName);
 
   const normalized = new Set<string>();
   for (const value of values) {
     if (typeof value !== "string") invalid(optionName);
-    normalized.add(value.toLowerCase());
+    const name = value.toLowerCase();
+    if (!supported(name)) invalid(`${optionName} entry "${value}"`);
+    normalized.add(name);
   }
   return normalized;
 }
 
 function normalizeAllowedAttributes(
-  attributes: unknown,
+  attributes: Record<string, string[]>,
 ): Map<string, Set<string>> {
-  if (
-    typeof attributes !== "object" ||
-    attributes === null ||
-    Array.isArray(attributes)
-  ) {
-    invalid("allowedAttributes");
-  }
-
+  checkRecord(attributes, "allowedAttributes");
   const normalized = new Map<string, Set<string>>();
   for (const [tagName, attrs] of Object.entries(attributes)) {
-    const normalizedTagName = tagName.toLowerCase();
-    const normalizedAttrs = normalized.get(normalizedTagName) ?? new Set();
+    const tag = tagName.toLowerCase();
+    if (tag !== "*" && !supportedTag(tag))
+      invalid(`allowedAttributes key "${tagName}"`);
+    const names = normalized.get(tag) ?? new Set<string>();
     for (const attr of normalizeStringList(
       attrs,
       `allowedAttributes.${tagName}`,
+      supportedAttribute,
     )) {
-      normalizedAttrs.add(attr);
+      names.add(attr);
     }
-    normalized.set(normalizedTagName, normalizedAttrs);
+    normalized.set(tag, names);
   }
   return normalized;
 }
 
-function normalizePolicy(options?: SanitizerOptions): CompiledPolicy {
+function normalizePolicy(options: SanitizerOptions): CompiledPolicy {
+  checkRecord(options, "options");
+  for (const name of Object.keys(options)) {
+    if (!Object.prototype.hasOwnProperty.call(DEFAULT_OPTIONS, name)) {
+      throw new TypeError(`Unknown sanitizer option "${name}".`);
+    }
+  }
+
+  const {
+    allowedTags = DEFAULT_OPTIONS.allowedTags,
+    allowedAttributes = DEFAULT_OPTIONS.allowedAttributes,
+    maxInputLength = DEFAULT_OPTIONS.maxInputLength,
+  } = options;
   if (
-    options !== undefined &&
-    (typeof options !== "object" || options === null || Array.isArray(options))
+    maxInputLength !== Infinity &&
+    (!Number.isSafeInteger(maxInputLength) || maxInputLength < 0)
   ) {
-    invalid("options");
+    throw new RangeError(
+      "maxInputLength must be a non-negative safe integer or Infinity.",
+    );
   }
 
   return {
-    allowedTags: normalizeStringList(
-      options?.allowedTags === undefined
-        ? DEFAULT_OPTIONS.allowedTags
-        : options.allowedTags,
-      "allowedTags",
-    ),
-    allowedAttributes: normalizeAllowedAttributes(
-      options?.allowedAttributes === undefined
-        ? DEFAULT_OPTIONS.allowedAttributes
-        : options.allowedAttributes,
-    ),
-    maxInputLength:
-      options?.maxInputLength === undefined
-        ? DEFAULT_OPTIONS.maxInputLength
-        : options.maxInputLength,
+    allowedTags: normalizeStringList(allowedTags, "allowedTags", supportedTag),
+    allowedAttributes: normalizeAllowedAttributes(allowedAttributes),
+    maxInputLength,
   };
 }
 
-const DEFAULT_POLICY = normalizePolicy();
+let defaultPolicy: CompiledPolicy | undefined;
 
 export function compilePolicy(options?: SanitizerOptions): CompiledPolicy {
-  return options === undefined ? DEFAULT_POLICY : normalizePolicy(options);
+  if (options !== undefined) return normalizePolicy(options);
+  return (defaultPolicy ??= normalizePolicy(DEFAULT_OPTIONS));
 }
 
 export function assertValidInput(
@@ -116,39 +145,11 @@ export function assertValidInput(
 ): asserts html is string {
   if (typeof html !== "string") invalid("html");
 
-  if (
-    typeof maxInputLength !== "number" ||
-    maxInputLength < 0 ||
-    Number.isNaN(maxInputLength)
-  ) {
-    throw new RangeError("maxInputLength must be a non-negative number.");
-  }
-
   if (Number.isFinite(maxInputLength) && html.length > maxInputLength) {
     throw new RangeError(
       `Input length ${html.length} exceeds maxInputLength ${maxInputLength}.`,
     );
   }
-}
-
-export function isAllowedElement(
-  tagName: string,
-  policy: CompiledPolicy,
-): boolean {
-  return (
-    policy.allowedTags.has(tagName) &&
-    !UNSUPPORTED_ELEMENTS.has(tagName) &&
-    !tagName.includes("-")
-  );
-}
-
-function isUnsupportedAttribute(name: string): boolean {
-  return (
-    UNSUPPORTED_ATTRIBUTES.has(name) ||
-    name.startsWith("on") ||
-    name.startsWith("xlink:") ||
-    name.startsWith("xmlns:")
-  );
 }
 
 function safeTarget(value: string): "_blank" | "_self" | undefined {
@@ -177,29 +178,29 @@ export function serializeAttributes(
   const tagAllowedAttributes = policy.allowedAttributes.get(tagName);
   const globalAttributes = policy.allowedAttributes.get("*");
   const output: SerializedAttribute[] = [];
-  const emitted = new Set<string>();
+  const seen = new Set<string>();
   let hasBlankTarget = false;
 
   for (let [name, value, hasValue] of attributes) {
-    const rawValue = value;
-    value = decode(value);
+    // Browsers keep only the first occurrence of a name, so a rejected first
+    // value must not let a later duplicate take its place.
+    if (seen.has(name)) continue;
+    seen.add(name);
 
-    if (
-      (!tagAllowedAttributes?.has(name) && !globalAttributes?.has(name)) ||
-      isUnsupportedAttribute(name)
-    ) {
+    if (!tagAllowedAttributes?.has(name) && !globalAttributes?.has(name)) {
       continue;
     }
 
-    const urlAttribute = isUrlAttribute(name);
-    if (urlAttribute) {
-      if (!isSafeUrlAttributeValue(value)) continue;
+    const rawValue = value;
+    value = decode(value);
+    let keepReferences = true;
+    if (isUrlAttribute(name)) {
+      const urlCheck = checkUrlAttributeValue(value);
+      if (urlCheck === undefined) continue;
+      keepReferences = urlCheck;
     } else if (value && UNSAFE_ATTRIBUTE_CHARS_PATTERN.test(value)) {
       continue;
     }
-
-    if (emitted.has(name)) continue;
-    emitted.add(name);
 
     if (name === "target" && hasValue) {
       const target = safeTarget(value);
@@ -212,9 +213,9 @@ export function serializeAttributes(
       name,
       value,
       hasValue,
-      urlAttribute || name === "target" || name === "rel"
-        ? undefined
-        : normalizeAttributeValue(rawValue),
+      keepReferences && name !== "target"
+        ? normalizeAttributeValue(rawValue)
+        : undefined,
     ]);
   }
 
@@ -222,6 +223,7 @@ export function serializeAttributes(
     const relAttribute = output.find(([name]) => name === "rel");
     if (relAttribute) {
       relAttribute[1] = mergeSafeRel(relAttribute[1]);
+      relAttribute[2] = true;
       relAttribute[3] = undefined;
     } else {
       output.push(["rel", "noopener noreferrer", true]);

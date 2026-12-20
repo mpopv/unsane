@@ -4,12 +4,12 @@
 
 export interface SanitizerOptions {
   /**
-   * Array of allowed HTML tag names
+   * Replaces all default tag names. Unsupported names cause a TypeError.
    */
   allowedTags?: string[];
 
   /**
-   * Object mapping tag names to arrays of allowed attribute names
+   * Replaces the complete default map, including global attributes.
    * A special "*" key can be used for attributes allowed on all elements
    *
    * URL-bearing attributes use Unsane's fixed conservative protocol allowlist.
@@ -17,7 +17,7 @@ export interface SanitizerOptions {
   allowedAttributes?: Record<string, string[]>;
 
   /**
-   * Maximum input string length accepted by sanitize().
+   * Maximum input length in UTF-16 code units. Use a non-negative safe integer.
    * Set to Infinity to disable the guardrail for trusted, bounded inputs.
    */
   maxInputLength?: number;

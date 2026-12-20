@@ -204,6 +204,95 @@ const htmlFragmentArbitrary = fc.oneof(
     .map((elements) => elements.join("")),
 );
 
+const benignTags = [
+  "p",
+  "div",
+  "span",
+  "b",
+  "i",
+  "strong",
+  "em",
+  "code",
+  "pre",
+  "blockquote",
+  "h1",
+  "ul",
+  "li",
+] as const;
+const benignLeaves = [
+  "plain",
+  " ",
+  "\n",
+  "\t",
+  "\r\n",
+  "  indented\n",
+  "line\nbreak",
+  "café",
+  "😀",
+  "1 < 2",
+  "x > y",
+  "a & b",
+  "&amp;",
+  "&lt;tag&gt;",
+  "&copy;",
+  "&#x1F600;",
+  '"quoted"',
+  "'single'",
+  "<br>",
+  "<hr>",
+] as const;
+
+// Well-nested default-policy markup without tables, so browsers never
+// reorder its text (no foster parenting).
+const benignMarkupArbitrary = fc
+  .array(
+    fc.letrec<{ node: string; element: string }>((tie) => ({
+      node: fc.oneof(
+        { depthSize: "small" },
+        fc.constantFrom(...benignLeaves),
+        tie("element"),
+      ),
+      element: fc
+        .tuple(
+          fc.constantFrom(...benignTags),
+          fc.array(tie("node"), { maxLength: 4 }),
+        )
+        .map(
+          ([tagName, children]) =>
+            `<${tagName}>${children.join("")}</${tagName}>`,
+        ),
+    })).node,
+    { maxLength: 6 },
+  )
+  .map((nodes) => nodes.join(""));
+
+// Keep this markup within the default policy. Every attribute and element
+// should have the same meaning when a browser reads the output.
+const permittedFragmentArbitrary = fc
+  .record({
+    container: fc.constantFrom("p", "div", "blockquote", "h2"),
+    formatting: fc.constantFrom("strong", "em", "code", "span", "b", "i"),
+    text: fc.constantFrom("Docs", "café", "&lt;code&gt;", "A &amp; B", "📖"),
+    href: fc.constantFrom("/docs", "../guide", "#top", "https://example.org/a"),
+    src: fc.constantFrom("lake.jpg", "/img/lake.png", "https://example.org/b"),
+    alt: fc.constantFrom("", "Lake &amp; sky", "👩‍💻", "می‌روم", "👩&#8205;💻"),
+    before: fc.constantFrom("", " ", "\t", "\n", "\r\n", "\f"),
+    after: whitespaceArbitrary,
+    quote: quoteArbitrary,
+  })
+  .map(
+    ({ container, formatting, text, href, src, alt, before, after, quote }) => {
+      const equals = `${before}=${after}`;
+      return (
+        `<${container} class${equals}"article lead">` +
+        `<a href${equals}${quote}${href}${quote} target="_self">` +
+        `<${formatting}>${text}</${formatting}></a> ` +
+        `<img src${equals}${quote}${src}${quote} alt${equals}'${alt}' width=80 height=60>` +
+        `</${container}>`
+      );
+    },
+  );
+
 const safePolicyArbitrary: fc.Arbitrary<SanitizerOptions | undefined> =
   fc.oneof(
     fc.constant(undefined),
@@ -224,7 +313,8 @@ const safePolicyArbitrary: fc.Arbitrary<SanitizerOptions | undefined> =
   );
 
 function createBrowserBody() {
-  return new JSDOM("<body></body>").window.document.body;
+  return new JSDOM("<body></body>", { url: "https://example.com/news/" }).window
+    .document.body;
 }
 
 type BrowserBody = ReturnType<typeof createBrowserBody>;
@@ -320,6 +410,46 @@ describe("htmlSanitizer adversarial generation", () => {
         numRuns: 2_000,
         seed: 0x5eedc0de,
       },
+    );
+  });
+
+  it("preserves the browser-visible text of benign markup", () => {
+    const inputBody = createBrowserBody();
+    const outputBody = createBrowserBody();
+
+    fc.assert(
+      fc.property(benignMarkupArbitrary, (input) => {
+        inputBody.innerHTML = input;
+        outputBody.innerHTML = sanitize(input);
+
+        expect(outputBody.textContent, input).toBe(inputBody.textContent);
+      }),
+      {
+        endOnFailure: true,
+        numRuns: 1_000,
+        seed: 0x5eedc0de,
+      },
+    );
+  });
+
+  it("preserves permitted formatting, text, attributes and destinations", () => {
+    const inputBody = createBrowserBody();
+    const outputBody = createBrowserBody();
+
+    fc.assert(
+      fc.property(permittedFragmentArbitrary, (input) => {
+        inputBody.innerHTML = input;
+        outputBody.innerHTML = sanitize(input);
+
+        expect(outputBody.querySelector("a")?.href, input).toBe(
+          inputBody.querySelector("a")!.href,
+        );
+        expect(outputBody.querySelector("img")?.src, input).toBe(
+          inputBody.querySelector("img")!.src,
+        );
+        expect(outputBody.isEqualNode(inputBody), input).toBe(true);
+      }),
+      { numRuns: 200, seed: 0x5eedc0de },
     );
   });
 

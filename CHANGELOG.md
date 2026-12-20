@@ -2,10 +2,29 @@
 
 ## Unreleased
 
-### Improvements
+### Breaking changes
 
-- Reused tokenizer scratch storage and removed redundant parser state and end-tag checks.
-- Simplified entity helpers around their string-only API and delegated Unicode scalar conversion to the platform.
+- Both sanitizer entry points now reject unknown options and unsupported tag or attribute names with a `TypeError`. Check the [configuration rules](https://github.com/mpopv/unsane#configuration-errors) before you update.
+- Use a non-negative safe integer or `Infinity` for `maxInputLength`. An invalid limit causes a `RangeError` when the sanitizer reads the options.
+
+### Fixes
+
+- The parser keeps link destinations, image sources, and other values when HTML whitespace occurs before or after `=`.
+- Text attributes keep HTML whitespace and Unicode joining characters. For example, `alt="👩‍💻"` and `alt="می‌روم"` keep their full values.
+- Links with `target="_blank"` now get the required link relations even if the original `rel` has no value.
+- The parser keeps whitespace in text and code blocks. It handles incomplete comments, processing instructions, stray angle brackets, and attribute separators more consistently.
+- Unsane removes protocol-relative URLs that use backslashes. It preserves named references in URLs when they cannot change the protocol or host check.
+- Only the first occurrence of a duplicate attribute counts. The parser removes `plaintext` and all subsequent input.
+- Named character references that match inherited object keys no longer cause errors. Removing a tag or control character no longer joins two parts of a reference.
+- `encode()` with `encodeEverything` processes complete Unicode code points and line breaks.
+
+### Verification and release
+
+- The test suite now checks browser content, resolved URLs, and the compiled ES modules in Chromium, Firefox, and WebKit. It includes 90 html5lib tokenizer cases and mutation tests for the parser.
+- The fuzz test checks the output size before it processes escaped text a second time.
+- The size report shows the full bundle and a build with only `sanitize`. The full bundle limits are 10 KiB minified, 5 KiB with gzip, and 4.5 KiB with Brotli.
+- The release script tags the verified merge commit of the release pull request. Later changes to the default branch stay out of the release.
+- Updated development dependencies. The library still has no runtime dependencies.
 
 ## 0.1.0 (2026-08-04)
 

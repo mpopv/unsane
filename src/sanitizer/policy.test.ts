@@ -3,7 +3,6 @@ import { DEFAULT_MAX_INPUT_LENGTH } from "./config.js";
 import {
   assertValidInput,
   compilePolicy,
-  isAllowedElement,
   serializeAttributes,
 } from "./policy.js";
 import type { ParsedAttribute } from "./policy.js";
@@ -45,18 +44,59 @@ describe("sanitizer policy", () => {
     it.each([
       [null, "Invalid options."],
       [[], "Invalid options."],
+      [new Date(), "Invalid options."],
       [{ allowedTags: null }, "Invalid allowedTags."],
       [{ allowedTags: ["div", 1] }, "Invalid allowedTags."],
       [{ allowedAttributes: null }, "Invalid allowedAttributes."],
       [{ allowedAttributes: [] }, "Invalid allowedAttributes."],
+      [{ allowedAttributes: new Map() }, "Invalid allowedAttributes."],
+      [
+        { allowedAttributes: { "bad tag": [] } },
+        'Invalid allowedAttributes key "bad tag".',
+      ],
+      [
+        { allowedAttributes: { div: [""] } },
+        'Invalid allowedAttributes.div entry "".',
+      ],
+      [
+        { allowedAttributes: { "*": ["*"] } },
+        'Invalid allowedAttributes.* entry "*".',
+      ],
+      [
+        { maxInputLength: 1.2 },
+        "maxInputLength must be a non-negative safe integer or Infinity.",
+      ],
+      [
+        { maxInputLength: Number.MAX_SAFE_INTEGER + 1 },
+        "maxInputLength must be a non-negative safe integer or Infinity.",
+      ],
       [
         { allowedAttributes: { div: "class" } },
         "Invalid allowedAttributes.div.",
+      ],
+      [
+        { maxInputLength: null },
+        "maxInputLength must be a non-negative safe integer or Infinity.",
+      ],
+      [
+        { maxInputLength: -1 },
+        "maxInputLength must be a non-negative safe integer or Infinity.",
+      ],
+      [
+        { maxInputLength: Number.NaN },
+        "maxInputLength must be a non-negative safe integer or Infinity.",
       ],
     ])("rejects malformed runtime options %#", (options, message) => {
       expect(() =>
         compilePolicy(options as unknown as SanitizerOptions),
       ).toThrow(message);
+    });
+
+    it("accepts zero and infinite input limits", () => {
+      expect(compilePolicy({ maxInputLength: 0 }).maxInputLength).toBe(0);
+      expect(compilePolicy({ maxInputLength: Infinity }).maxInputLength).toBe(
+        Infinity,
+      );
     });
   });
 
@@ -68,9 +108,6 @@ describe("sanitizer policy", () => {
 
     it.each([
       [null, 1, "Invalid html."],
-      ["x", null, "maxInputLength must be a non-negative number."],
-      ["x", -1, "maxInputLength must be a non-negative number."],
-      ["x", Number.NaN, "maxInputLength must be a non-negative number."],
       ["12345", 4, "Input length 5 exceeds maxInputLength 4."],
     ])("rejects invalid input bounds %#", (html, limit, message) => {
       expect(() => assertValidInput(html, limit as number)).toThrow(message);
@@ -78,37 +115,41 @@ describe("sanitizer policy", () => {
   });
 
   describe("element capabilities", () => {
-    const allowedTags = [
-      "base",
+    it("accepts inert names and records without a prototype", () => {
+      const attrs = Object.assign(Object.create(null), {
+        Widget: ["aria-label"],
+      });
+      const policy = compilePolicy({
+        allowedTags: ["Widget", "formx"],
+        allowedAttributes: attrs,
+      });
+      expect([...policy.allowedTags]).toEqual(["widget", "formx"]);
+      expect(policy.allowedAttributes.get("widget")).toEqual(
+        new Set(["aria-label"]),
+      );
+    });
+
+    it.each([
+      "",
+      "a b",
+      "x-widget",
+      "1p",
+      "html",
+      "head",
       "body",
       "form",
-      "head",
-      "html",
-      "link",
+      "base",
       "meta",
-      "widget",
-      "x-widget",
-      "formx",
-    ];
-    const policy = compilePolicy({ allowedTags, allowedAttributes: {} });
-
-    it("allows only listed inert element names", () => {
-      expect(isAllowedElement("widget", policy)).toBe(true);
-      expect(isAllowedElement("formx", policy)).toBe(true);
-      expect(isAllowedElement("section", policy)).toBe(false);
-      expect(isAllowedElement("x-widget", policy)).toBe(false);
-
-      for (const tagName of [
-        "base",
-        "body",
-        "form",
-        "head",
-        "html",
-        "link",
-        "meta",
-      ]) {
-        expect(isAllowedElement(tagName, policy), tagName).toBe(false);
-      }
+      "link",
+      "SCRIPT",
+      "plaintext",
+      "embed",
+      "svg",
+      "math",
+    ])("rejects unsupported element %j", (name) => {
+      expect(() => compilePolicy({ allowedTags: [name] })).toThrow(
+        `Invalid allowedTags entry "${name}".`,
+      );
     });
   });
 
@@ -128,10 +169,6 @@ describe("sanitizer policy", () => {
       "stylex",
       "xlinker",
       "xmlnsx",
-      ...unsupportedAttributes,
-      "onclick",
-      "xlink:href",
-      "xmlns:xlink",
     ];
     const policy = compilePolicy({
       allowedTags: ["a", "div"],
@@ -144,6 +181,19 @@ describe("sanitizer policy", () => {
     function serialize(attributes: ParsedAttribute[], tagName = "a"): string {
       return serializeAttributes(attributes, tagName, policy);
     }
+
+    it("drops later duplicates even when the first occurrence is rejected", () => {
+      expect(
+        serialize([
+          ["href", "javascript:alert(1)", true],
+          ["href", "/safe", true],
+          ["title", "bad\u0000value", true],
+          ["title", "safe", true],
+          ["target", "named", true],
+          ["target", "_blank", true],
+        ]),
+      ).toBe("");
+    });
 
     it("keeps allowlisted inert values and the first duplicate", () => {
       expect(
@@ -159,10 +209,25 @@ describe("sanitizer policy", () => {
     });
 
     it("rejects every unsupported attribute family while preserving near misses", () => {
+      for (const name of [
+        ...unsupportedAttributes,
+        "onclick",
+        "ONCLICK",
+        "xlink:href",
+        "xmlns:xlink",
+        "bad name",
+        "bad=",
+      ]) {
+        expect(() =>
+          compilePolicy({ allowedAttributes: { "*": [name] } }),
+        ).toThrow(`Invalid allowedAttributes.* entry "${name}".`);
+      }
       const attributes: ParsedAttribute[] = [
-        ...unsupportedAttributes.map(
-          (name): ParsedAttribute => [name, "active", true],
-        ),
+        ...unsupportedAttributes.map((name): ParsedAttribute => [
+          name,
+          "active",
+          true,
+        ]),
         ["onclick", "active", true],
         ["xlink:href", "/active", true],
         ["xmlns:xlink", "/active", true],
@@ -184,6 +249,19 @@ describe("sanitizer policy", () => {
         ]),
       ).toBe(' href="https://example.com/?a=1&amp;b=2"');
       expect(serialize([["href", "javascript&#58;alert(1)", true]])).toBe("");
+      expect(serialize([["href", "/\\example.com", true]])).toBe("");
+    });
+
+    it("leaves URL named references for the browser only when they cannot change the verdict", () => {
+      expect(serialize([["href", "/a?x=1&sol;b&amp;c", true]])).toBe(
+        ' href="/a?x=1&sol;b&amp;c"',
+      );
+      expect(serialize([["href", "/&sol;example.com", true]])).toBe(
+        ' href="/&amp;sol;example.com"',
+      );
+      expect(serialize([["href", "java&period;script:alert(1)", true]])).toBe(
+        ' href="java&amp;period;script:alert(1)"',
+      );
     });
 
     it("drops controls from inert attributes instead of keyword filtering", () => {
@@ -193,6 +271,14 @@ describe("sanitizer policy", () => {
           ["data-note", "bad\u0000value", true],
         ]),
       ).toBe(' title="javascript:alert(1)"');
+    });
+
+    it("preserves Unicode joining characters and HTML whitespace in text attributes", () => {
+      for (const text of ["👩‍💻", "می‌روم", "line\nbreak", "a\tb"]) {
+        expect(serialize([["title", text, true]])).toBe(` title="${text}"`);
+      }
+      expect(serialize([["title", "👩&#8205;💻", true]])).toBe(' title="👩‍💻"');
+      expect(serialize([["href", "/a\u200db", true]])).toBe("");
     });
 
     it("constrains targets and hardens blank links", () => {
@@ -208,15 +294,38 @@ describe("sanitizer policy", () => {
       expect(serialize([["target", "_blank", true]])).toBe(
         ' target="_blank" rel="noopener noreferrer"',
       );
+      expect(
+        serialize([
+          ["target", "_blank", true],
+          ["rel", "", false],
+        ]),
+      ).toBe(' target="_blank" rel="noopener noreferrer"');
       expect(serialize([["target", " _SELF ", true]])).toBe(' target="_self"');
       expect(serialize([["target", "named", true]])).toBe("");
       expect(serialize([["target", "", false]])).toBe(" target");
     });
 
     it("does not attach link relations to non-anchor targets", () => {
-      expect(serialize([["class", "notice", true]], "div")).toBe(
-        ' class="notice"',
+      const anyTarget = compilePolicy({
+        allowedTags: ["div"],
+        allowedAttributes: { "*": ["target"] },
+      });
+
+      expect(
+        serializeAttributes([["target", "_blank", true]], "div", anyTarget),
+      ).toBe(' target="_blank"');
+    });
+
+    it("keeps unknown references in rel unless it is rewritten for _blank", () => {
+      expect(serialize([["rel", "help &madeup;", true]])).toBe(
+        ' rel="help &madeup;"',
       );
+      expect(
+        serialize([
+          ["target", "_blank", true],
+          ["rel", "help &madeup;", true],
+        ]),
+      ).toBe(' target="_blank" rel="help &amp;madeup; noopener noreferrer"');
     });
   });
 });

@@ -1,6 +1,6 @@
 import { JSDOM } from "jsdom";
 import { createSanitizer } from "../dist/index.js";
-import { isSafeUrlAttributeValue } from "../dist/utils/securityUtils.js";
+import { checkUrlAttributeValue } from "../dist/utils/securityUtils.js";
 
 const tags = [
   "a",
@@ -28,12 +28,8 @@ const attributes = [
   "data-test",
   "href",
   "id",
-  "onclick",
   "rel",
   "src",
-  "srcdoc",
-  "srcset",
-  "style",
   "target",
   "title",
 ];
@@ -104,12 +100,19 @@ export function fuzz(data) {
   const sanitize = createSanitizer(options);
   const output = sanitize(input);
 
-  if (sanitize(input) !== output) throw new Error("Non-deterministic output");
-  if (sanitize(output) !== output) throw new Error("Non-canonical output");
-  if (output.length > input.length * 8 + 256) {
+  const maxOutputLength = input.length * 8 + 256;
+  if (output.length > maxOutputLength) {
     throw new Error(`Output expansion ${input.length} -> ${output.length}`);
   }
-  if (isSafeUrlAttributeValue(input) !== isSafeUrlAttributeValue(input)) {
+  if (sanitize(input) !== output) throw new Error("Non-deterministic output");
+
+  // Escaped text can exceed the input limit. Keep the same rules for the second pass.
+  const resanitize =
+    output.length > options.maxInputLength
+      ? createSanitizer({ ...options, maxInputLength: maxOutputLength })
+      : sanitize;
+  if (resanitize(output) !== output) throw new Error("Non-canonical output");
+  if (checkUrlAttributeValue(input) !== checkUrlAttributeValue(input)) {
     throw new Error("Non-deterministic URL classification");
   }
 
