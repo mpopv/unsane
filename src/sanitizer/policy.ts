@@ -1,30 +1,19 @@
 import { DEFAULT_OPTIONS } from "./config.js";
-import { shouldSkipElementContent } from "./rawText.js";
+import { checkAttributeCount } from "./limits.js";
+import { asciiLowercase, shouldSkipElementContent } from "./rawText.js";
+import type { ParsedAttribute } from "./tokenizer.js";
 import type { SanitizerOptions } from "../types.js";
-import {
-  decode,
-  escape,
-  normalizeAttributeValue,
-} from "../utils/htmlEntities.js";
+import { decodeAttributeValue, escapeDecoded } from "../utils/htmlEntities.js";
 import {
   checkUrlAttributeValue,
   isUrlAttribute,
 } from "../utils/securityUtils.js";
-
-export type ParsedAttribute = [name: string, value: string, hasValue: boolean];
 
 export interface CompiledPolicy {
   allowedTags: Set<string>;
   allowedAttributes: Map<string, Set<string>>;
   maxInputLength: number;
 }
-
-type SerializedAttribute = [
-  name: string,
-  value: string,
-  hasValue: boolean,
-  serializedValue?: string,
-];
 
 const UNSAFE_ATTRIBUTE_CHARS_PATTERN =
   // eslint-disable-next-line no-control-regex
@@ -74,7 +63,7 @@ function normalizeStringList(
   const normalized = new Set<string>();
   for (const value of values) {
     if (typeof value !== "string") invalid(optionName);
-    const name = value.toLowerCase();
+    const name = asciiLowercase(value);
     if (!supported(name)) invalid(`${optionName} entry "${value}"`);
     normalized.add(name);
   }
@@ -87,7 +76,7 @@ function normalizeAllowedAttributes(
   checkRecord(attributes, "allowedAttributes");
   const normalized = new Map<string, Set<string>>();
   for (const [tagName, attrs] of Object.entries(attributes)) {
-    const tag = tagName.toLowerCase();
+    const tag = asciiLowercase(tagName);
     if (tag !== "*" && !supportedTag(tag))
       invalid(`allowedAttributes key "${tagName}"`);
     const names = normalized.get(tag) ?? new Set<string>();
@@ -177,7 +166,7 @@ export function serializeAttributes(
 ): string {
   const tagAllowedAttributes = policy.allowedAttributes.get(tagName);
   const globalAttributes = policy.allowedAttributes.get("*");
-  const output: SerializedAttribute[] = [];
+  const output: ParsedAttribute[] = [];
   const seen = new Set<string>();
   let hasBlankTarget = false;
 
@@ -191,13 +180,9 @@ export function serializeAttributes(
       continue;
     }
 
-    const rawValue = value;
-    value = decode(value);
-    let keepReferences = true;
+    value = decodeAttributeValue(value);
     if (isUrlAttribute(name)) {
-      const urlCheck = checkUrlAttributeValue(value);
-      if (urlCheck === undefined) continue;
-      keepReferences = urlCheck;
+      if (!checkUrlAttributeValue(value)) continue;
     } else if (value && UNSAFE_ATTRIBUTE_CHARS_PATTERN.test(value)) {
       continue;
     }
@@ -209,14 +194,7 @@ export function serializeAttributes(
       hasBlankTarget = target === "_blank";
     }
 
-    output.push([
-      name,
-      value,
-      hasValue,
-      keepReferences && name !== "target"
-        ? normalizeAttributeValue(rawValue)
-        : undefined,
-    ]);
+    output.push([name, value, hasValue]);
   }
 
   if (tagName === "a" && hasBlankTarget) {
@@ -224,15 +202,16 @@ export function serializeAttributes(
     if (relAttribute) {
       relAttribute[1] = mergeSafeRel(relAttribute[1]);
       relAttribute[2] = true;
-      relAttribute[3] = undefined;
     } else {
+      // The serialized tag must fit the same limit on the next pass.
+      checkAttributeCount(output.length + 1);
       output.push(["rel", "noopener noreferrer", true]);
     }
   }
 
   return output
-    .map(([name, value, hasValue, serializedValue]) =>
-      hasValue ? ` ${name}="${serializedValue ?? escape(value)}"` : ` ${name}`,
+    .map(([name, value, hasValue]) =>
+      hasValue ? ` ${name}="${escapeDecoded(value)}"` : ` ${name}`,
     )
     .join("");
 }

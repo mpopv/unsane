@@ -18,7 +18,8 @@ export interface SanitizerOptions {
 
   /**
    * Maximum input length in UTF-16 code units. Use a non-negative safe integer.
-   * Set to Infinity to disable the guardrail for trusted, bounded inputs.
+   * Set to Infinity to disable the length check for trusted, bounded inputs.
+   * The limits on nesting and attribute counts still apply.
    */
   maxInputLength?: number;
 }

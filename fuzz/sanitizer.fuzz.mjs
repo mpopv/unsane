@@ -1,5 +1,6 @@
 import { JSDOM } from "jsdom";
 import { createSanitizer } from "../dist/index.js";
+import { ParserLimitError } from "../dist/sanitizer/limits.js";
 import { checkUrlAttributeValue } from "../dist/utils/securityUtils.js";
 
 const tags = [
@@ -98,7 +99,15 @@ export function fuzz(data) {
     maxInputLength: 65_536,
   };
   const sanitize = createSanitizer(options);
-  const output = sanitize(input);
+  let output;
+  try {
+    output = sanitize(input);
+  } catch (error) {
+    // The first input may exceed a structural limit. Output from a successful
+    // call must still pass the second call below.
+    if (error instanceof ParserLimitError) return;
+    throw error;
+  }
 
   const maxOutputLength = input.length * 8 + 256;
   if (output.length > maxOutputLength) {

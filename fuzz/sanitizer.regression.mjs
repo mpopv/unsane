@@ -10,3 +10,9 @@ test("the fuzz target accepts escaped output longer than the input limit", () =>
 test("the fuzz target still enforces the original input limit", () => {
   assert.throws(() => fuzz(Buffer.alloc(65_537, "a")), RangeError);
 });
+
+test("the fuzz target accepts a controlled parser limit error", () => {
+  fuzz(Buffer.from(`<p${" x".repeat(257)}>`));
+  // The first byte selects the first allowed tag in the fuzz policy.
+  fuzz(Buffer.from("A" + "<a>".repeat(1_025)));
+});

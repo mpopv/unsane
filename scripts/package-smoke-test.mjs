@@ -56,6 +56,21 @@ function assertCli(cwd) {
       `Unexpected oversized-input error: ${JSON.stringify(oversizedResult.stderr)}`,
     );
   }
+
+  for (const [input, message] of [
+    ["before" + "<div>".repeat(1_025), "Too many open elements"],
+    [`before<p${" a".repeat(257)}>`, "Too many attributes"],
+  ]) {
+    const rejected = spawnSync(binPath, [], { cwd, input, encoding: "utf8" });
+    if (rejected.error) throw rejected.error;
+    if (
+      rejected.status !== 1 ||
+      rejected.stdout !== "" ||
+      !rejected.stderr.includes(message)
+    ) {
+      throw new Error(`CLI limit check failed: ${message}`);
+    }
+  }
 }
 
 function runBin(cwd, binName, args) {
@@ -125,14 +140,22 @@ const EXPECTED_PACKED_FILES = [
   "dist/sanitizer/config.js",
   "dist/sanitizer/htmlSanitizer.d.ts",
   "dist/sanitizer/htmlSanitizer.js",
+  "dist/sanitizer/limits.d.ts",
+  "dist/sanitizer/limits.js",
   "dist/sanitizer/policy.d.ts",
   "dist/sanitizer/policy.js",
   "dist/sanitizer/rawText.d.ts",
   "dist/sanitizer/rawText.js",
+  "dist/sanitizer/tokenizer.d.ts",
+  "dist/sanitizer/tokenizer.js",
+  "dist/sanitizer/treeBuilder.d.ts",
+  "dist/sanitizer/treeBuilder.js",
   "dist/types.d.ts",
   "dist/types.js",
   "dist/utils/htmlEntities.d.ts",
   "dist/utils/htmlEntities.js",
+  "dist/utils/namedReferences.d.ts",
+  "dist/utils/namedReferences.js",
   "dist/utils/securityUtils.d.ts",
   "dist/utils/securityUtils.js",
   "package.json",
@@ -210,6 +233,9 @@ if (escape('<x>') !== "&lt;x&gt;") {
 }
 if (decode(encode("<x>")) !== "<x>") {
   throw new Error("ESM encode/decode failed");
+}
+if (decode("&copy;&eacute;&NotEqualTilde;") !== "©é≂̸") {
+  throw new Error("Named character reference data is missing or incorrect");
 }
 if (createSanitizer({ allowedTags: ["p"] })("<div>drop</div><p>keep</p>") !== "drop<p>keep</p>") {
   throw new Error("Compiled sanitizer failed");

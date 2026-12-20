@@ -31,11 +31,13 @@ jobs:
       - run: npm audit
       - run: npm run lint
       - run: npm run format:check
+      - run: npm run check:entities
       - run: npm test
       - run: npm run build
       - run: npm run typecheck:built
       - run: npm run analyze-size:built
       - run: npm run benchmark:built
+      - run: npm run test:resources:built
       - run: npm run test:fuzz:built
       - run: npm run smoke:package:built
 

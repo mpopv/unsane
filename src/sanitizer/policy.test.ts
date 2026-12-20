@@ -5,7 +5,7 @@ import {
   compilePolicy,
   serializeAttributes,
 } from "./policy.js";
-import type { ParsedAttribute } from "./policy.js";
+import type { ParsedAttribute } from "./tokenizer.js";
 import type { SanitizerOptions } from "../types.js";
 
 describe("sanitizer policy", () => {
@@ -47,6 +47,15 @@ describe("sanitizer policy", () => {
       [new Date(), "Invalid options."],
       [{ allowedTags: null }, "Invalid allowedTags."],
       [{ allowedTags: ["div", 1] }, "Invalid allowedTags."],
+      [{ allowedTags: ["marK"] }, 'Invalid allowedTags entry "marK".'],
+      [
+        { allowedAttributes: { marK: [] } },
+        'Invalid allowedAttributes key "marK".',
+      ],
+      [
+        { allowedAttributes: { div: ["data-K"] } },
+        'Invalid allowedAttributes.div entry "data-K".',
+      ],
       [{ allowedAttributes: null }, "Invalid allowedAttributes."],
       [{ allowedAttributes: [] }, "Invalid allowedAttributes."],
       [{ allowedAttributes: new Map() }, "Invalid allowedAttributes."],
@@ -252,16 +261,28 @@ describe("sanitizer policy", () => {
       expect(serialize([["href", "/\\example.com", true]])).toBe("");
     });
 
-    it("leaves URL named references for the browser only when they cannot change the verdict", () => {
+    it("checks URL values after one HTML decoding pass", () => {
       expect(serialize([["href", "/a?x=1&sol;b&amp;c", true]])).toBe(
-        ' href="/a?x=1&sol;b&amp;c"',
+        ' href="/a?x=1/b&amp;c"',
       );
-      expect(serialize([["href", "/&sol;example.com", true]])).toBe(
-        ' href="/&amp;sol;example.com"',
+      expect(serialize([["href", "/a?x=&amp;copy;", true]])).toBe(
+        ' href="/a?x=&amp;copy;"',
       );
-      expect(serialize([["href", "java&period;script:alert(1)", true]])).toBe(
-        ' href="java&amp;period;script:alert(1)"',
-      );
+      for (const url of [
+        "/&sol;example.com",
+        "/&bsol;example.com",
+        "&fjlig;avascript:alert(1)",
+        "java&period;script:alert(1)",
+        "javascript&amp;colon;alert(1)",
+      ]) {
+        expect(serialize([["href", url, true]]), url).toBe("");
+      }
+    });
+
+    it("keeps ambiguous names literal in attribute values", () => {
+      expect(
+        serialize([["title", "caf&eacute; &copy=1 &notit; &notin;", true]]),
+      ).toBe(' title="café &amp;copy=1 &amp;notit; ∉"');
     });
 
     it("drops controls from inert attributes instead of keyword filtering", () => {
@@ -316,9 +337,9 @@ describe("sanitizer policy", () => {
       ).toBe(' target="_blank"');
     });
 
-    it("keeps unknown references in rel unless it is rewritten for _blank", () => {
+    it("escapes literal ampersands in original and rewritten rel values", () => {
       expect(serialize([["rel", "help &madeup;", true]])).toBe(
-        ' rel="help &madeup;"',
+        ' rel="help &amp;madeup;"',
       );
       expect(
         serialize([

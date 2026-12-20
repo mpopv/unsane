@@ -1,25 +1,5 @@
-/**
- * HTML Entity handling utilities - simplified and unified version
- */
+import { LEGACY_NAME, NAMED_REFERENCES } from "./namedReferences.js";
 
-// Simple HTML entity maps - common entities only
-const NAMED_TO_CHAR: Record<string, string> = {
-  quot: '"',
-  QUOT: '"',
-  amp: "&",
-  AMP: "&",
-  lt: "<",
-  LT: "<",
-  gt: ">",
-  GT: ">",
-  apos: "'",
-  nbsp: "\u00A0",
-  colon: ":",
-  NewLine: "\n",
-  Tab: "\t",
-};
-
-const LEGACY_NAME_PATTERN = /^(?:AMP|GT|LT|QUOT|amp|gt|lt|nbsp|quot)$/;
 const REFERENCE_PATTERN = /&(?:#(?:[xX][\dA-Fa-f]+|\d+);?|[0-9A-Za-z]+;?)/g;
 
 const WINDOWS_1252_REPLACEMENTS =
@@ -35,12 +15,9 @@ const CHAR_TO_NAMED: Record<string, string> = {
 
 // Characters to always escape for security reasons
 const ESCAPE_CHARS = /["'&<>`]/g;
-// Controls are dropped from text, except HTML whitespace (tab, LF, FF, CR).
-/* eslint-disable no-control-regex */
-const TEXT_NORMALIZE_PATTERN = /[\0-\x08\x0b\x0e-\x1f\x7f-\x9f"'&<>`]/g;
-/* eslint-enable no-control-regex */
-// Characters that do not reach the output unchanged after a reference.
-const REFERENCE_BREAK_PATTERN = RegExp(TEXT_NORMALIZE_PATTERN.source);
+// Keep HTML whitespace but drop other controls in text.
+// eslint-disable-next-line no-control-regex
+const TEXT_CONTROLS = /[\0-\x08\x0b\x0e-\x1f\x7f-\x9f]/g;
 
 /** Convert an HTML numeric reference code point to a string. */
 function codePointToString(codePoint: number): string {
@@ -54,65 +31,31 @@ function codePointToString(codePoint: number): string {
   return String.fromCodePoint(codePoint);
 }
 
-function decodeReference(
-  reference: string,
-  followingCharacter: string,
-  attributeContext: boolean,
-): string | undefined {
-  const hasSemicolon = reference.endsWith(";");
-  const entity = reference.slice(1, hasSemicolon ? -1 : undefined);
+function decodeReferences(text: string, attribute: boolean): string {
+  return text.replace(REFERENCE_PATTERN, (reference, index: number) => {
+    if (reference[1] === "#") {
+      const hexadecimal = reference[2] === "x" || reference[2] === "X";
+      return codePointToString(
+        parseInt(reference.slice(hexadecimal ? 3 : 2), hexadecimal ? 16 : 10),
+      );
+    }
 
-  if (entity[0] === "#") {
-    const hexadecimal = entity[1] === "x" || entity[1] === "X";
-    return codePointToString(
-      parseInt(entity.slice(hexadecimal ? 2 : 1), hexadecimal ? 16 : 10),
-    );
-  }
+    if (reference.endsWith(";")) {
+      const name = reference.slice(1, -1);
+      if (Object.prototype.hasOwnProperty.call(NAMED_REFERENCES, name)) {
+        return NAMED_REFERENCES[name];
+      }
+    }
 
-  if (
-    !hasSemicolon &&
-    (!LEGACY_NAME_PATTERN.test(entity) ||
-      (attributeContext && /[=0-9A-Za-z]/.test(followingCharacter)))
-  ) {
-    return undefined;
-  }
-
-  // Ignore inherited keys such as `constructor` and `__proto__`.
-  const named = NAMED_TO_CHAR[entity];
-  return typeof named === "string" ? named : undefined;
-}
-
-function normalizeReferences(
-  text: string,
-  normalizePlainText: (value: string) => string,
-  attributeContext: boolean,
-): string {
-  let output = "";
-  let lastIndex = 0;
-
-  for (const match of text.matchAll(REFERENCE_PATTERN)) {
-    const index = match.index;
-    const reference = match[0];
-    output += normalizePlainText(text.slice(lastIndex, index));
-
-    const following = text[index + reference.length] ?? "";
-    const decoded = decodeReference(reference, following, attributeContext);
-    // A preserved reference without ";" stays raw only if the character after
-    // it reaches the output unchanged. Removed controls, decoded references,
-    // or markup dropped after a text node could otherwise extend its name.
-    output +=
-      decoded !== undefined
-        ? normalizePlainText(decoded)
-        : reference.endsWith(";") ||
-            (following
-              ? !REFERENCE_BREAK_PATTERN.test(following)
-              : attributeContext)
-          ? reference
-          : `&amp;${reference.slice(1)}`;
-    lastIndex = index + reference.length;
-  }
-
-  return output + normalizePlainText(text.slice(lastIndex));
+    // A shorter legacy prefix can still match, as in &notit; in text.
+    const legacy = LEGACY_NAME.exec(reference);
+    if (!legacy) return reference;
+    const end = legacy[0].length;
+    if (attribute && /[=0-9A-Za-z]/.test(text.charAt(index + end))) {
+      return reference;
+    }
+    return NAMED_REFERENCES[legacy[1]] + reference.slice(end);
+  });
 }
 
 function escapeCharacter(char: string): string {
@@ -169,36 +112,22 @@ export function escape(text: string): string {
   return text.replace(ESCAPE_CHARS, escapeCharacter);
 }
 
-/**
- * Decode numeric references and the compact named-reference subset used by
- * Unsane's public helpers and security checks.
- */
+/** Decode HTML character references once, using the rules for text. */
 export function decode(text: string): string {
-  return text.replace(REFERENCE_PATTERN, (reference, index: number) => {
-    return (
-      decodeReference(reference, text[index + reference.length] ?? "", false) ??
-      reference
-    );
-  });
+  return decodeReferences(text, false);
 }
 
-/** Normalize references, remove controls, and escape inert text in one scan. */
+/** HTML normalizes source line endings before it reads character references. */
+export function decodeAttributeValue(text: string): string {
+  return decodeReferences(text.replace(/\r\n?/g, "\n"), true);
+}
+
+/** A raw carriage return would become a line feed when a browser reads it. */
+export function escapeDecoded(text: string): string {
+  return escape(text).replace(/\r/g, "&#13;");
+}
+
 export function normalizeText(text: string): string {
-  // Tag boundaries produce many empty runs; skip the reference scan for them.
-  if (!text) return text;
-  return normalizeReferences(
-    text,
-    (value) =>
-      value.replace(TEXT_NORMALIZE_PATTERN, (char) => {
-        const code = char.charCodeAt(0);
-        if (code <= 0x1f || (code >= 0x7f && code <= 0x9f)) return "";
-        return escapeCharacter(char);
-      }),
-    false,
-  );
-}
-
-/** Preserve browser-recognized named references while safely quoting an attribute. */
-export function normalizeAttributeValue(text: string): string {
-  return normalizeReferences(text, escape, true);
+  const decoded = decode(text.replace(/\r\n?/g, "\n"));
+  return escapeDecoded(decoded.replace(TEXT_CONTROLS, ""));
 }
