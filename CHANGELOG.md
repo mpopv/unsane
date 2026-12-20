@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Breaking changes
+
+- The sanitizer throws a `RangeError` above 1,024 open elements or 256 attributes on one tag. These limits apply even with `maxInputLength: Infinity`.
+- `decode()` supports all 2,231 HTML named reference spellings. For example, `&eacute;` now becomes `é`. Attribute values use the HTML attribute rules.
+- The sanitizer writes literal ampersands as `&amp;`. It converts CR and CRLF in the input to LF and keeps `&#13;` as a character reference.
+- Only ASCII letters change case in tag and attribute names. The policy rejects names with unsupported characters.
+
+### Parser and tests
+
+- The tokenizer sends each token to a separate tree builder. The parser keeps a final `</` as text. It treats `</br>` as a line break when the policy permits `br`. An unsupported name such as `title.card` no longer causes loss of the following text.
+- The parser finds both comment endings in one scan. CI checks large inputs with a V8 old space limit of 96 MiB.
+- The [conformance matrix](https://github.com/mpopv/unsane/blob/main/test/corpus/html5lib-deviations.md) covers 6,690 html5lib data-state cases. The tests check each known difference.
+- Runtime checks cover Node.js, Deno, Bun and Cloudflare workerd. Browser checks cover Chromium, Firefox and WebKit.
+- The size report measures the generated character table separately. It adds about 12 KiB with gzip. The full bundle limit with gzip is now 18 KiB.
+- The [comparison benchmark](https://github.com/mpopv/unsane/blob/main/benchmarks/README.md) checks output, throughput and peak memory for Unsane, sanitize-html and DOMPurify with jsdom.
+- The npm workflow isolates the publish step and checks the archive digest before and after publication.
+
 ## 0.2.0 (2026-12-20)
 
 ### Breaking changes

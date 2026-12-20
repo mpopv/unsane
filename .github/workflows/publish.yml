@@ -6,27 +6,27 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: publish-${{ github.event.release.tag_name }}
   cancel-in-progress: false
 
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      integrity: ${{ steps.pack.outputs.integrity }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
-          registry-url: "https://registry.npmjs.org"
 
       - name: Verify tag matches package version
         shell: bash
@@ -38,13 +38,63 @@ jobs:
       - run: npm audit
       - run: npm run lint
       - run: npm run format:check
+      - run: npm run check:entities
       - run: npm test
       - run: npm run build
       - run: npm run typecheck:built
       - run: npm run analyze-size:built
       - run: npm run benchmark:built
+      - run: npm run test:resources:built
       - run: npm run test:fuzz:built
       - run: npm run smoke:package:built
-      - run: npm publish --dry-run --ignore-scripts
-      - run: npm publish --access public --provenance --ignore-scripts
+      - name: Pack the release
+        id: pack
+        run: |
+          npm pack --json --ignore-scripts > "$RUNNER_TEMP/pack.json"
+          node -p '"integrity=" + require(process.env.RUNNER_TEMP + "/pack.json")[0].integrity' >> "$GITHUB_OUTPUT"
+          npm publish "unsane-${GITHUB_REF_NAME#v}.tgz" --dry-run --ignore-scripts
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: npm-package
+          path: unsane-*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-package
+      - name: Verify and publish the archive
+        env:
+          EXPECTED_INTEGRITY: ${{ needs.build.outputs.integrity }}
+        run: |
+          package="unsane-${GITHUB_REF_NAME#v}.tgz"
+          test "sha512-$(openssl dgst -sha512 -binary "$package" | openssl base64 -A)" = "$EXPECTED_INTEGRITY"
+          npm publish "$package" --access public --provenance --ignore-scripts
+
+  verify:
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
       - run: npm run verify:release -- "${GITHUB_REF_NAME#v}"
+        env:
+          EXPECTED_INTEGRITY: ${{ needs.build.outputs.integrity }}

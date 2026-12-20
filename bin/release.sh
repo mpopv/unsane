@@ -60,11 +60,13 @@ npm ci
 npm audit
 npm run lint
 npm run format:check
+npm run check:entities
 npm test
 npm run build
 npm run typecheck:built
 npm run analyze-size:built
 npm run benchmark:built
+npm run test:resources:built
 npm run test:fuzz:built
 npm run smoke:package:built
 npm run --silent release:notes -- "$VERSION" > "$NOTES_FILE"
