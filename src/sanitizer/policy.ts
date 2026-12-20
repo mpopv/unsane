@@ -132,10 +132,11 @@ function normalizePolicy(options: SanitizerOptions): CompiledPolicy {
   };
 }
 
-const DEFAULT_POLICY = normalizePolicy(DEFAULT_OPTIONS);
+let defaultPolicy: CompiledPolicy | undefined;
 
 export function compilePolicy(options?: SanitizerOptions): CompiledPolicy {
-  return options === undefined ? DEFAULT_POLICY : normalizePolicy(options);
+  if (options !== undefined) return normalizePolicy(options);
+  return (defaultPolicy ??= normalizePolicy(DEFAULT_OPTIONS));
 }
 
 export function assertValidInput(
