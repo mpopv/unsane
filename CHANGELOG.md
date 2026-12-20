@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.0 (2026-12-20)
+
 ### Breaking changes
 
 - Both sanitizer entry points now reject unknown options and unsupported tag or attribute names with a `TypeError`. Check the [configuration rules](https://github.com/mpopv/unsane#configuration-errors) before you update.
