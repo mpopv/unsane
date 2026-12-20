@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.0 (2026-12-20)
+
 ### Breaking changes
 
 - The sanitizer throws a `RangeError` above 1,024 open elements or 256 attributes on one tag. These limits apply even with `maxInputLength: Infinity`.
