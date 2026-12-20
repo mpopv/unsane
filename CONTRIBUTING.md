@@ -93,8 +93,9 @@ is the release commit. It tags that merge even if `main` has advanced.
 The script pushes the tag and creates a GitHub release. The `Publish Package`
 workflow builds the archive from the release commit. A separate job checks
 the SHA-512 digest and publishes the archive with provenance. Only that job
-can request an identity token. A third job checks the public archive digest
-and tests a clean installation.
+can request an identity token. A third job waits up to seven minutes for
+npm to list the version. It checks the public archive digest and tests a
+clean installation.
 
 Check all three jobs. If npm rejects the upload, check the publisher settings
 and the public version. If that version is absent, run the failed jobs again

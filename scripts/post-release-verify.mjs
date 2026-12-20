@@ -9,6 +9,7 @@ import {
 import { tmpdir } from "os";
 import { join } from "path";
 import { execFileSync, spawnSync } from "child_process";
+import { readPublishedMetadata } from "./release-metadata.mjs";
 
 function run(command, args, options = {}) {
   return execFileSync(command, args, {
@@ -30,28 +31,6 @@ function runBin(cwd, binName, args, options = {}) {
     process.platform === "win32" ? `${binName}.cmd` : binName,
   );
   return run(binPath, args, { cwd, ...options });
-}
-
-async function readPublishedMetadata(packageSpec) {
-  let lastError;
-
-  for (let attempt = 1; attempt <= 6; attempt++) {
-    try {
-      return JSON.parse(
-        run("npm", ["view", packageSpec, "version", "dist", "--json"]),
-      );
-    } catch (error) {
-      lastError = error;
-      if (attempt === 6) break;
-
-      console.log(
-        `Waiting for ${packageSpec} to reach the registry (attempt ${attempt}/6)...`,
-      );
-      await new Promise((resolve) => setTimeout(resolve, 10_000));
-    }
-  }
-
-  throw lastError;
 }
 
 function assertCli(cwd) {
