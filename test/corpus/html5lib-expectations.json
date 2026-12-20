@@ -1,0 +1,340 @@
+{
+  "contentModelFlags": {
+    "counts": {
+      "file": "contentModelFlags",
+      "total": 14,
+      "data": 0,
+      "omitted": 0,
+      "tokenDifferences": 0,
+      "excluded": 0,
+      "domDifferences": 0
+    },
+    "differences": {}
+  },
+  "domjs": {
+    "counts": {
+      "file": "domjs",
+      "total": 43,
+      "data": 8,
+      "omitted": 6,
+      "tokenDifferences": 0,
+      "excluded": 0,
+      "domDifferences": 0
+    },
+    "differences": {}
+  },
+  "entities": {
+    "counts": {
+      "file": "entities",
+      "total": 80,
+      "data": 80,
+      "omitted": 0,
+      "tokenDifferences": 0,
+      "excluded": 0,
+      "domDifferences": 10
+    },
+    "differences": {
+      "dom-16": "",
+      "dom-28": "",
+      "dom-30": "",
+      "dom-31": "",
+      "dom-44": "",
+      "dom-46": "",
+      "dom-58": "",
+      "dom-60": "",
+      "dom-61": "",
+      "dom-74": ""
+    }
+  },
+  "escapeFlag": {
+    "counts": {
+      "file": "escapeFlag",
+      "total": 5,
+      "data": 0,
+      "omitted": 0,
+      "tokenDifferences": 0,
+      "excluded": 0,
+      "domDifferences": 0
+    },
+    "differences": {}
+  },
+  "namedEntities": {
+    "counts": {
+      "file": "namedEntities",
+      "total": 4210,
+      "data": 4210,
+      "omitted": 0,
+      "tokenDifferences": 0,
+      "excluded": 0,
+      "domDifferences": 0
+    },
+    "differences": {}
+  },
+  "numericEntities": {
+    "counts": {
+      "file": "numericEntities",
+      "total": 336,
+      "data": 336,
+      "omitted": 0,
+      "tokenDifferences": 0,
+      "excluded": 0,
+      "domDifferences": 28
+    },
+    "differences": {
+      "dom-11": "",
+      "dom-12": "",
+      "dom-13": "",
+      "dom-14": "",
+      "dom-15": "",
+      "dom-16": "",
+      "dom-17": "",
+      "dom-18": "",
+      "dom-19": "",
+      "dom-20": "",
+      "dom-21": "",
+      "dom-22": "",
+      "dom-23": "",
+      "dom-24": "",
+      "dom-25": "",
+      "dom-26": "",
+      "dom-27": "",
+      "dom-28": "",
+      "dom-29": "",
+      "dom-30": "",
+      "dom-31": "",
+      "dom-32": "",
+      "dom-33": "",
+      "dom-34": "",
+      "dom-35": "",
+      "dom-36": "",
+      "dom-37": "",
+      "dom-38": ""
+    }
+  },
+  "pendingSpecChanges": {
+    "counts": {
+      "file": "pendingSpecChanges",
+      "total": 1,
+      "data": 1,
+      "omitted": 1,
+      "tokenDifferences": 0,
+      "excluded": 0,
+      "domDifferences": 0
+    },
+    "differences": {}
+  },
+  "test1": {
+    "counts": {
+      "file": "test1",
+      "total": 69,
+      "data": 56,
+      "omitted": 22,
+      "tokenDifferences": 1,
+      "excluded": 1,
+      "domDifferences": 0
+    },
+    "differences": {
+      "tokens-68": []
+    }
+  },
+  "test2": {
+    "counts": {
+      "file": "test2",
+      "total": 45,
+      "data": 45,
+      "omitted": 15,
+      "tokenDifferences": 0,
+      "excluded": 3,
+      "domDifferences": 0
+    },
+    "differences": {}
+  },
+  "test3": {
+    "counts": {
+      "file": "test3",
+      "total": 1590,
+      "data": 1541,
+      "omitted": 1095,
+      "tokenDifferences": 10,
+      "excluded": 102,
+      "domDifferences": 14
+    },
+    "differences": {
+      "dom-7": "",
+      "dom-73": "&lt;",
+      "tokens-1200": [["StartTag", "a\u0000", {}]],
+      "tokens-1209": [
+        [
+          "StartTag",
+          "a",
+          {
+            "\u0000": ""
+          }
+        ]
+      ],
+      "tokens-1242": [
+        [
+          "StartTag",
+          "a",
+          {
+            "a\u0000": ""
+          }
+        ]
+      ],
+      "tokens-1251": [
+        [
+          "StartTag",
+          "a",
+          {
+            "a": "",
+            "\u0000": ""
+          }
+        ]
+      ],
+      "tokens-1303": [
+        [
+          "StartTag",
+          "a",
+          {
+            "a": "\u0000"
+          }
+        ]
+      ],
+      "dom-1303": "<a></a>",
+      "dom-1304": "<a></a>",
+      "dom-1307": "<a></a>",
+      "dom-1310": "<a></a>",
+      "tokens-1314": [
+        [
+          "StartTag",
+          "a",
+          {
+            "a": "\u0000"
+          }
+        ]
+      ],
+      "dom-1314": "<a></a>",
+      "dom-1317": "<a></a>",
+      "tokens-1351": [
+        [
+          "StartTag",
+          "a",
+          {
+            "a": "\u0000"
+          }
+        ]
+      ],
+      "dom-1351": "<a></a>",
+      "dom-1354": "<a></a>",
+      "tokens-1362": [
+        [
+          "StartTag",
+          "a",
+          {
+            "a": "",
+            "\u0000": ""
+          }
+        ]
+      ],
+      "tokens-1436": [
+        [
+          "StartTag",
+          "a",
+          {
+            "a": "a\u0000"
+          }
+        ]
+      ],
+      "dom-1436": "<a></a>",
+      "dom-1437": "<a></a>",
+      "dom-1440": "<a></a>",
+      "dom-1443": "<a></a>",
+      "tokens-1505": [
+        [
+          "StartTag",
+          "a",
+          {
+            "\u0000": ""
+          }
+        ]
+      ]
+    }
+  },
+  "test4": {
+    "counts": {
+      "file": "test4",
+      "total": 85,
+      "data": 85,
+      "omitted": 13,
+      "tokenDifferences": 0,
+      "excluded": 10,
+      "domDifferences": 0
+    },
+    "differences": {}
+  },
+  "unicodeChars": {
+    "counts": {
+      "file": "unicodeChars",
+      "total": 323,
+      "data": 323,
+      "omitted": 0,
+      "tokenDifferences": 0,
+      "excluded": 0,
+      "domDifferences": 28
+    },
+    "differences": {
+      "dom-1": "",
+      "dom-2": "",
+      "dom-3": "",
+      "dom-4": "",
+      "dom-5": "",
+      "dom-6": "",
+      "dom-7": "",
+      "dom-8": "",
+      "dom-9": "",
+      "dom-10": "",
+      "dom-11": "",
+      "dom-12": "",
+      "dom-13": "",
+      "dom-14": "",
+      "dom-15": "",
+      "dom-16": "",
+      "dom-17": "",
+      "dom-18": "",
+      "dom-19": "",
+      "dom-20": "",
+      "dom-21": "",
+      "dom-22": "",
+      "dom-23": "",
+      "dom-24": "",
+      "dom-25": "",
+      "dom-26": "",
+      "dom-27": "",
+      "dom-28": ""
+    }
+  },
+  "unicodeCharsProblematic": {
+    "counts": {
+      "file": "unicodeCharsProblematic",
+      "total": 5,
+      "data": 5,
+      "omitted": 0,
+      "tokenDifferences": 0,
+      "excluded": 0,
+      "domDifferences": 0
+    },
+    "differences": {}
+  },
+  "xmlViolation": {
+    "counts": {
+      "file": "xmlViolation",
+      "total": 4,
+      "data": 0,
+      "omitted": 0,
+      "tokenDifferences": 0,
+      "excluded": 0,
+      "domDifferences": 0
+    },
+    "differences": {}
+  }
+}

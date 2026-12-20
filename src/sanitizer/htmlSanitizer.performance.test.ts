@@ -66,7 +66,8 @@ describe("htmlSanitizer performance guardrails", () => {
   it("scales near-linearly for adversarial parser inputs", () => {
     const payloads = [
       (count: number) => "<script>x</script>".repeat(count),
-      (count: number) => `${"<div>".repeat(count)}${"</span>".repeat(count)}`,
+      // Each failed lookup occurs at a fixed depth below the element limit.
+      (count: number) => `${"<div>".repeat(1_000)}${"</span>".repeat(count)}`,
     ];
 
     for (const createPayload of payloads) {

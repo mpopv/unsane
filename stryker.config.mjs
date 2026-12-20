@@ -6,6 +6,9 @@ const config = {
   coverageAnalysis: "perTest",
   mutate: [
     "src/sanitizer/htmlSanitizer.ts",
+    "src/sanitizer/limits.ts",
+    "src/sanitizer/tokenizer.ts",
+    "src/sanitizer/treeBuilder.ts",
     "src/sanitizer/policy.ts",
     "src/sanitizer/rawText.ts",
     "src/utils/htmlEntities.ts",

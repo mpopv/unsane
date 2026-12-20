@@ -37,6 +37,13 @@ describe("raw-text scanning", () => {
     expect(findCommentEnd(html, 1)).toBe(end);
   });
 
+  it("starts the search at the current comment", () => {
+    const html = "before<!-- first -->after<!-- second --!>tail";
+    expect(findCommentEnd(html, html.lastIndexOf("<!--") + 1)).toBe(
+      html.indexOf("tail") - 1,
+    );
+  });
+
   it("finds tag ends and uses EOF as the unterminated sentinel", () => {
     expect(findTagEnd("<script>text", 1)).toBe(7);
     expect(findTagEnd("<script", 1)).toBe(6);
@@ -63,6 +70,16 @@ describe("raw-text scanning", () => {
       html.indexOf(">", html.indexOf("</script>")),
     );
   });
+
+  it.each(["\u00a0", "\v", "\u2003", ".", ":"])(
+    "keeps %j inside the name of a closing tag",
+    (character) => {
+      const html = `<style>a</style${character}>b</StYlE>tail`;
+      expect(findSkippedContentEnd(html, "style", 6, 1)).toBe(
+        html.indexOf("tail") - 1,
+      );
+    },
+  );
 
   it("never ends plaintext content, even at a matching end tag", () => {
     const html = "<plaintext>a</plaintext><p>b</p>";

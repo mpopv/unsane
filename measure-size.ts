@@ -10,13 +10,13 @@ const brotliCompress = promisify(zlib.brotliCompress);
 
 const budgets = {
   bundle: {
-    minified: 10 * 1024,
-    gzip: 5 * 1024,
-    brotli: 4.5 * 1024,
+    minified: 48 * 1024,
+    gzip: 18 * 1024,
+    brotli: 15 * 1024,
   },
   package: {
-    packed: 20 * 1024,
-    unpacked: 100 * 1024,
+    packed: 36 * 1024,
+    unpacked: 112 * 1024,
     files: 32,
   },
 };
@@ -46,10 +46,13 @@ function assertCurrentBuild(): void {
   }
 }
 
-async function measureConsumerBundle(exports: string): Promise<BundleStats> {
+async function measureConsumerBundle(
+  exports: string,
+  entry = "./dist/index.js",
+): Promise<BundleStats> {
   const result = await build({
     stdin: {
-      contents: `export ${exports} from "./dist/index.js";`,
+      contents: `export ${exports} from "${entry}";`,
       resolveDir: process.cwd(),
     },
     bundle: true,
@@ -100,11 +103,16 @@ async function main(): Promise<void> {
 
   const bundle = await measureConsumerBundle("*");
   const sanitizer = await measureConsumerBundle("{ sanitize }");
+  const entities = await measureConsumerBundle(
+    "*",
+    "./dist/utils/namedReferences.js",
+  );
   const packageStats = measurePackage();
 
   for (const [name, stats] of Object.entries({
     "All exports": bundle,
     "sanitize only": sanitizer,
+    "Named character data alone": entities,
   })) {
     console.log(name);
     console.log(`  Minified: ${formatBytes(stats.minified)}`);

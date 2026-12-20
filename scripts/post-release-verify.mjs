@@ -96,6 +96,15 @@ try {
     throw new Error(`Registry metadata for ${packageSpec} is incomplete.`);
   }
 
+  if (
+    process.env.EXPECTED_INTEGRITY &&
+    npmView.dist.integrity !== process.env.EXPECTED_INTEGRITY
+  ) {
+    throw new Error(
+      `Registry archive differs from the build for ${packageSpec}.`,
+    );
+  }
+
   console.log(`Verified npm metadata for ${packageSpec}`);
   console.log(`Tarball: ${npmView.dist.tarball}`);
 

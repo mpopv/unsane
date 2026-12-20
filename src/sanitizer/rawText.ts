@@ -4,6 +4,14 @@ const SKIPPED_CONTENT = new Set(
   ),
 );
 
+export const TAG_NAME_DELIMITER = /[ \t\n\f\r/>]/;
+
+/** HTML names ignore the case of ASCII letters only. */
+export function asciiLowercase(value: string): string {
+  if (!/[A-Z]/.test(value)) return value;
+  return value.replace(/[A-Z]+/g, (letters) => letters.toLowerCase());
+}
+
 export function shouldSkipElementContent(tagName: string): boolean {
   return SKIPPED_CONTENT.has(tagName);
 }
@@ -15,16 +23,15 @@ export function findTagEnd(html: string, position: number): number {
 
 /** Find the end of a comment whose `<!--` opener has its `!` at `position`. */
 export function findCommentEnd(html: string, position: number): number {
-  // Searching `-->` from the opener's dashes closes `<!-->` and `<!--->`
-  // abruptly like browsers; `--!>` only counts after the full opener.
-  // Stryker disable next-line ArithmeticOperator: `-->` cannot start at the preceding `<!`.
-  const dashEnd = html.indexOf("-->", position + 1);
-  const bangEnd = html.indexOf("--!>", position + 3);
+  const start = position + 3;
+  if (html[start] === ">") return start;
+  if (html.startsWith("->", start)) return start + 1;
 
-  if (bangEnd !== -1 && (dashEnd === -1 || bangEnd < dashEnd)) {
-    return bangEnd + 3;
-  }
-  return dashEnd === -1 ? html.length - 1 : dashEnd + 2;
+  // A separate search for each ending can rescan the rest of the input
+  // for every comment. Stop at the first ending of either form.
+  const end = /--!?>/g;
+  end.lastIndex = start;
+  return end.test(html) ? end.lastIndex - 1 : html.length - 1;
 }
 
 export function findSkippedContentEnd(
@@ -48,7 +55,10 @@ export function findSkippedContentEnd(
     const nameStart = closeTagStart + 2;
     const candidate = html.slice(nameStart, nameStart + tagName.length);
     const boundary = html[nameStart + tagName.length];
-    if (candidate.toLowerCase() === tagName && /[\s/>]/.test(boundary)) {
+    if (
+      asciiLowercase(candidate) === tagName &&
+      TAG_NAME_DELIMITER.test(boundary)
+    ) {
       return findTagEnd(html, nameStart + tagName.length);
     }
 

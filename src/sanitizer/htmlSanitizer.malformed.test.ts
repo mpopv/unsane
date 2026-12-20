@@ -208,8 +208,7 @@ describe("htmlSanitizer malformed parser corpus", () => {
     const outputDocument = new JSDOM(`<body>${output}</body>`).window.document;
 
     expect(output).toBe(
-      '<p title="&copy; &NotEqualTilde; &amp;copy; € �">' +
-        "&copy &NotEqualTilde; &amp;copy; € �</p>",
+      '<p title="© ≂\u0338 &amp;copy; € �">' + "© ≂\u0338 &amp;copy; € �</p>",
     );
     expect(outputDocument.body.textContent).toBe(
       inputDocument.body.textContent,
@@ -233,7 +232,9 @@ describe("htmlSanitizer malformed parser corpus", () => {
       }).window.document.querySelector("a")?.href;
 
     const preserved = '<a href="/docs?x=1&sol;2&amp;y=&copy;">x</a>';
-    expect(sanitize(preserved, options)).toBe(preserved);
+    expect(sanitize(preserved, options)).toBe(
+      '<a href="/docs?x=1/2&amp;y=©">x</a>',
+    );
     expect(resolvedHref(sanitize(preserved, options))).toBe(
       resolvedHref(preserved),
     );
@@ -244,7 +245,7 @@ describe("htmlSanitizer malformed parser corpus", () => {
     }
 
     const ambiguous = sanitize('<a href="/&sol;evil.test">x</a>', options);
-    expect(resolvedHref(ambiguous)).toBe("https://app.test/&sol;evil.test");
+    expect(ambiguous).toBe("<a>x</a>");
   });
 
   it("does not let removed markup or controls merge text into a new reference", () => {
@@ -275,6 +276,16 @@ describe("htmlSanitizer malformed parser corpus", () => {
     expect(sanitize(withControl)).toBe(withControl);
   });
 
+  it("keeps literal and referenced carriage returns distinct in the DOM", () => {
+    const value = "a\r\nb&#13;\nc\r&#xD;";
+    const input = '<p class="' + value + '">' + value + "</p>";
+    const output = sanitize(input);
+    const paragraph = JSDOM.fragment(output).querySelector("p")!;
+    expect(paragraph.className).toBe("a\nb\r\nc\n\r");
+    expect(paragraph.textContent).toBe("a\nb\r\nc\n\r");
+    expect(sanitize(output)).toBe(output);
+  });
+
   it("preserves whitespace that browsers keep in text", () => {
     for (const input of [
       "first line\nsecond line",
@@ -285,7 +296,7 @@ describe("htmlSanitizer malformed parser corpus", () => {
     ]) {
       const output = sanitize(input);
 
-      expect(output, input).toBe(input);
+      expect(output, input).toBe(input.replace(/\r\n?/g, "\n"));
       expect(browserTree(output), input).toBe(browserTree(input));
     }
 

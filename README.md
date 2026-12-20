@@ -11,9 +11,13 @@ with untrusted input.
 
 ## Features
 
-- **Lightweight**: Runtime and published-package size budgets are enforced in CI
-- **Zero dependencies**: Includes internal HTML entity encoder/decoder and state machine tokenizer
-- **Run anywhere**: Doesn't rely on DOM APIs, JSDOM, or Node APIs, so you can use in any environment
+- The tokenizer reads one HTML fragment from left to right.
+- The tree builder applies the policy, closes open tags and writes the output.
+  It does not keep a second copy of the tree.
+- The decoder supports all HTML named and numeric character references.
+
+See the [conformance matrix](https://github.com/mpopv/unsane/blob/main/test/corpus/html5lib-deviations.md)
+for the supported HTML features, tests and known differences.
 
 ## Installation
 
@@ -23,7 +27,9 @@ npm install unsane
 
 ## Requirements
 
-Unsane requires a supported release of **Node.js 22 or later**.
+Use Node.js 22 or later for the CLI. The library uses ES modules. CI tests
+the library in Node.js, Deno, Bun, Cloudflare workerd, Chromium, Firefox and
+WebKit.
 
 ## Usage
 
@@ -109,6 +115,24 @@ sanitize(html, { allowedAttributes: { a: ["title"] } });
 // '<p><a title="Guide">Read</a></p>'
 ```
 
+### Parser limits
+
+The default input limit is 1,000,000 UTF-16 code units. Two additional
+limits apply even if you set `maxInputLength` to `Infinity`.
+
+- You can have up to 1,024 open elements. This count applies after policy
+  filtering and repairs. Void elements such as `br` do not count. A
+  self-closing non-void tag uses one level.
+- A tag can have up to 256 attributes. The tokenizer counts duplicates and
+  attributes that the policy removes. It skips the contents of excluded
+  elements such as `script` without storing their attributes. If the policy
+  adds a required `rel`, the result must also fit the limit.
+
+If the input exceeds a limit, the sanitizer throws a `RangeError`. The CLI
+writes an error to standard error and exits with status 1. It gives no
+partial output. Allow space for the input and the output in memory. An
+escaped string can be longer than its input.
+
 ### Configuration errors
 
 Use plain objects for the options and the attribute map. Each list must be
@@ -186,32 +210,32 @@ import { encode, decode, escape } from "unsane";
 const encoded = encode('<div>"text"</div>');
 // -> '&#x3C;div&#x3E;&#x22;text&#x22;&#x3C;/div&#x3E;'
 
-// Decode numeric references and Unsane's compact named-reference set
+// Decode HTML character references in text.
 const decoded = decode("&lt;div&gt;&quot;text&quot;&lt;/div&gt;");
 // -> '<div>"text"</div>'
 decode("caf&eacute; &#233;");
-// -> 'caf&eacute; é' (named references outside the compact set are kept)
+// -> 'café é'
 
 // Escape HTML special characters
 const escaped = escape('<script>"alert"</script>');
 // -> '&lt;script&gt;&quot;alert&quot;&lt;/script&gt;'
 ```
 
-`decode()` is not a full HTML entity decoder. It decodes every numeric
-reference but only these named references: `&amp;`, `&lt;`, `&gt;`, `&quot;`
-(plus their uppercase forms), `&apos;`, `&nbsp;`, `&colon;`, `&NewLine;`, and
-`&Tab;`. Other named references, such as `&eacute;` or `&copy;`, are returned
-unchanged; use a full decoder if you need the complete HTML table.
+`decode()` reads one layer of character references in text. For example,
+`decode("&amp;copy;")` returns the literal string `&copy;`. The
+[HTML table](https://html.spec.whatwg.org/multipage/named-characters.html)
+contains 2,125 names. You can omit the semicolon for 106 of them in some
+contexts. Numeric references use the HTML replacement rules.
 
-Numeric references follow the HTML replacement rules for nulls, surrogates,
-out-of-range values, and the Windows-1252 compatibility range. During
-sanitization, named references outside Unsane's compact built-in decoder are
-preserved for the browser to interpret, so their visible value is not changed
-and the runtime does not need to ship the full multi-thousand-entry entity
-table. URL attributes keep such references only when the scheme and
-protocol-relative checks are already settled before the first one, so the
-browser's decoding cannot change the verdict; otherwise the reference is
-escaped and stays literal text.
+In an attribute, a name without a semicolon stays literal if an ASCII
+letter, a digit or `=` follows it. For example, the value of
+`alt="&copy=1"` stays `&copy=1`. The sanitizer writes that value as
+`alt="&amp;copy=1"`. It checks each URL after it decodes the attribute.
+
+The sanitizer converts a raw CR or CRLF to LF. It keeps a carriage return
+from a numeric reference as `&#13;` so a browser can read it correctly.
+It escapes literal ampersands and removes control characters from text
+except HTML whitespace.
 
 ### CLI Usage
 
@@ -225,32 +249,30 @@ This reads HTML from `stdin` and prints the sanitized result to `stdout`.
 
 ## Runtime Size
 
-The size check measures two builds. One includes all exports. The other
-includes only `sanitize`. The limits apply to the full build and the npm
-package. They leave space for parser corrections.
+The size check reports the full library, a build with only `sanitize`, and
+the generated character table alone. Both library builds include the table.
+The limits apply to the full build and the npm package.
 
 | Metric                       | Budget       |
 | ---------------------------- | ------------ |
-| Minified consumer ESM bundle | 10 KiB       |
-| Minified + gzip              | 5 KiB        |
-| Minified + Brotli            | 4.5 KiB      |
-| npm tarball / unpacked size  | 20 / 100 KiB |
+| Minified consumer ESM bundle | 48 KiB       |
+| Minified + gzip              | 18 KiB       |
+| Minified + Brotli            | 15 KiB       |
+| npm tarball / unpacked size  | 36 / 112 KiB |
 | Published file count         | 32 files     |
 
-You can check the package size yourself with:
+Use these commands to check size, memory use and throughput.
 
 ```bash
 npm run analyze-size
-```
-
-This command enforces conservative bundle and published-package budgets in CI
-so accidental growth fails before release. Runtime throughput can be measured
-against representative plain-text, safe-fragment, attribute-heavy, raw-content,
-and hostile-nesting workloads with:
-
-```bash
+npm run test:resources
 npm run benchmark
+npm run benchmark:compare
 ```
+
+The [comparison](https://github.com/mpopv/unsane/blob/main/benchmarks/README.md)
+measures throughput and peak process memory for Unsane, sanitize-html and
+DOMPurify with jsdom. It checks the output of each library first.
 
 ## Threat Model
 
@@ -276,7 +298,11 @@ Unsane is designed to protect against common XSS vectors:
 
 ## Browser Compatibility
 
-Works in all modern browsers as well as Node.js environments. No DOM or browser APIs are required.
+The browser tests use a `div` to check that permitted fragments keep their
+text, attributes and link destinations. For malformed markup, browsers can
+give different results. For example, Chromium can read `&copy=1` in a link as
+`©=1`. Unsane follows the [HTML attribute rule](https://html.spec.whatwg.org/multipage/parsing.html#named-character-reference-state)
+and keeps the literal value in all three browsers.
 
 ## Contributing
 

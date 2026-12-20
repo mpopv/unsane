@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { sanitize } from "../../dist/index.js";
 
 test("the browser module preserves permitted content and destinations", async ({
@@ -32,6 +33,11 @@ test("the browser module preserves permitted content and destinations", async ({
     "<ul><li>One</li><li><code>A &amp; B</code></li></ul>",
     "<table><tr><th>Day</th><td>Monday</td></tr></table>",
     "<pre><code>first line\n  next line</code></pre>",
+    "<p>Caf&eacute; &NotEqualTilde; &amp;copy; &#13; &#10;</p>",
+    '<img alt="&copy=1 &copyx &copy; &NotEqualTilde; &#13; &amp;copy;">',
+    '<a href="/caf&eacute;?q=&copy;&amp;lang=fr">Caf&eacute;</a>',
+    "<p>First</br>Second</p>",
+    "A trailing </",
   ];
 
   const results = await page.evaluate(async (inputs) => {
@@ -45,9 +51,13 @@ test("the browser module preserves permitted content and destinations", async ({
       const after = document.createElement("div");
       before.innerHTML = html;
       after.innerHTML = output;
+      if (!before.isEqualNode(after)) {
+        throw new Error(
+          `DOM changed for ${html}\nBefore: ${before.innerHTML}\nAfter: ${after.innerHTML}`,
+        );
+      }
       return {
         output,
-        sameDom: before.isEqualNode(after),
         sameLink:
           before.querySelector("a")?.href === after.querySelector("a")?.href,
         sameImage:
@@ -59,9 +69,47 @@ test("the browser module preserves permitted content and destinations", async ({
   expect(results).toEqual(
     fragments.map((html) => ({
       output: sanitize(html),
-      sameDom: true,
       sameLink: true,
       sameImage: true,
     })),
   );
+});
+
+test("keeps an ambiguous ampersand in a URL literal in every browser", async ({
+  page,
+}) => {
+  // Chromium can read &copy= as ©= in the original fragment. The HTML
+  // named character reference state requires a literal & before this name.
+  const output = sanitize(
+    '<a href="/caf&eacute;?q=&copy=1&amp;lang=fr">Café</a>',
+  );
+  const href = await page.evaluate((html) => {
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    return container.querySelector("a")?.getAttribute("href");
+  }, output);
+  expect(href).toBe("/café?q=&copy=1&lang=fr");
+});
+
+test("preserves the browser text for every named reference", async ({
+  page,
+}) => {
+  const names = Object.keys(
+    JSON.parse(readFileSync("test/corpus/whatwg-entities.json.txt", "utf8")),
+  );
+  expect(names).toHaveLength(2_231);
+  const input = names.join("|");
+  const output = sanitize(input);
+  expect(sanitize(output)).toBe(output);
+  const { before, after } = await page.evaluate(
+    ({ input, output }) => {
+      const container = document.createElement("div");
+      container.innerHTML = input;
+      const before = container.textContent;
+      container.innerHTML = output;
+      return { before, after: container.textContent };
+    },
+    { input, output },
+  );
+  expect(after).toBe(before);
 });
